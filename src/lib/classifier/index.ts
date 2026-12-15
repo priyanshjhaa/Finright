@@ -71,6 +71,8 @@ async function callWithRetry(client: LlmClient, text: string, timeoutMs: number,
     } finally {
       clearTimeout(timer);
     }
+    // A bad key or unknown model won't fix itself on retry.
+    if (lastErr?.kind === "http" && lastErr.status && lastErr.status < 500) break;
     if (attempt === 0) await new Promise((r) => setTimeout(r, lastErr?.kind === "rate_limited" ? retryDelayMs * 2 : retryDelayMs));
   }
   throw lastErr ?? new LlmError("network", "LLM call failed");
@@ -132,6 +134,7 @@ export async function classify(rawInput: unknown, opts: ClassifyOptions = {}): P
     return finish(confident, possible, { status, provider: client.provider, detail: out.discarded ? `${out.discarded} AI suggestion(s) discarded by validation` : undefined });
   } catch (e) {
     const kind = e instanceof LlmError ? e.kind : "network";
-    return finish([], rules.possible, { status: "unavailable", provider: client.provider, detail: AI_DETAIL[kind] });
+    const status = e instanceof LlmError && e.status ? ` (HTTP ${e.status}${e.status === 401 ? ": check the API key" : e.status === 404 || e.status === 400 ? ": check LLM_MODEL" : ""})` : "";
+    return finish([], rules.possible, { status: "unavailable", provider: client.provider, detail: AI_DETAIL[kind] + status });
   }
 }

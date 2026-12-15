@@ -8,7 +8,12 @@ import { kb } from "@/lib/kb";
  */
 
 export class LlmError extends Error {
-  constructor(public kind: "timeout" | "rate_limited" | "http" | "network" | "invalid_output", message: string) {
+  constructor(
+    public kind: "timeout" | "rate_limited" | "http" | "network" | "invalid_output",
+    message: string,
+    /** HTTP status for kind "http" (no body: it could echo input). */
+    public status?: number,
+  ) {
     super(message);
   }
 }
@@ -34,7 +39,7 @@ export interface LlmClient {
 }
 
 const PROVIDERS = {
-  groq: { baseUrl: "https://api.groq.com/openai/v1", defaultModel: "llama-3.3-70b-versatile", label: "Groq" },
+  groq: { baseUrl: "https://api.groq.com/openai/v1", defaultModel: "openai/gpt-oss-120b", label: "Groq" },
   openai: { baseUrl: "https://api.openai.com/v1", defaultModel: "gpt-4o-mini", label: "OpenAI" },
 } as const;
 
@@ -89,7 +94,9 @@ export function createOpenAiCompatibleClient(): LlmClient | null {
           body: JSON.stringify({
             model: cfg.model,
             temperature: 0,
-            max_tokens: 400,
+            // Reasoning models spend part of this budget thinking, so leave room for the JSON answer.
+            max_completion_tokens: 1200,
+            ...(cfg.model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
             response_format: { type: "json_object" },
             messages: [
               { role: "system", content: buildSystemPrompt() },
@@ -102,7 +109,7 @@ export function createOpenAiCompatibleClient(): LlmClient | null {
         throw new LlmError("network", "LLM network error");
       }
       if (res.status === 429) throw new LlmError("rate_limited", "LLM rate limited");
-      if (!res.ok) throw new LlmError("http", `LLM HTTP ${res.status}`);
+      if (!res.ok) throw new LlmError("http", `LLM HTTP ${res.status}`, res.status);
       const body = (await res.json().catch(() => null)) as { choices?: { message?: { content?: string } }[] } | null;
       const content = body?.choices?.[0]?.message?.content;
       if (!content) throw new LlmError("invalid_output", "Empty LLM response");

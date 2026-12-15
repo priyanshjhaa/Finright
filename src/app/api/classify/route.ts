@@ -23,7 +23,7 @@ export async function POST(req: Request) {
     // Metadata only: never log the pasted text, even masked.
     console.info("[classify]", JSON.stringify({
       ms: Date.now() - started, status: result.status, reasons: result.reasons.map((r) => r.id),
-      ai: result.ai.status, injection: result.flags.injectionSuspected, chars: result.stats.inputChars,
+      ai: result.ai.status, aiDetail: result.ai.detail, injection: result.flags.injectionSuspected, chars: result.stats.inputChars,
     }));
     return Response.json(result);
   } catch (e) {

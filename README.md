@@ -114,7 +114,7 @@ npm run build
 | `UAN_HASH_SECRET` | yes in production | Long random string. Keep it stable, or existing UAN search and duplicate checks stop matching |
 | `LLM_PROVIDER` | no | `groq` (default) or `openai` |
 | `LLM_API_KEY` | no | Leave empty for rules-only mode |
-| `LLM_MODEL` | no | Overrides the provider's default model |
+| `LLM_MODEL` | no | Overrides the default model (Groq: `openai/gpt-oss-120b`, OpenAI: `gpt-4o-mini`). Providers retire models, so if the AI note shows "HTTP 404", set this to a current one |
 
 Without a database the decoder still works; case screens show a clear "database unavailable" message.
 

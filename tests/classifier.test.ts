@@ -319,3 +319,23 @@ describe("proximity pairs (words in between, Hindi and Hinglish)", () => {
     expect(ids(r)).not.toContain("NAME_MISMATCH");
   });
 });
+
+describe("AI fallback HTTP errors", () => {
+  const ambiguous = "Claim returned to member. The employer's digital signature on the claim has expired.";
+  it("names the HTTP status and does not retry a client error", async () => {
+    let calls = 0;
+    const llm: LlmClient = { provider: "Test", complete: async () => { calls++; throw new LlmError("http", "LLM HTTP 404", 404); } };
+    const r = await classify(ambiguous, { llm, retryDelayMs: 0 });
+    expect(r.ai.status).toBe("unavailable");
+    expect(r.ai.detail).toContain("HTTP 404");
+    expect(r.ai.detail).toContain("LLM_MODEL");
+    expect(calls).toBe(1);
+  });
+  it("retries a server error once", async () => {
+    let calls = 0;
+    const llm: LlmClient = { provider: "Test", complete: async () => { calls++; throw new LlmError("http", "LLM HTTP 503", 503); } };
+    const r = await classify(ambiguous, { llm, retryDelayMs: 0 });
+    expect(r.ai.detail).toContain("HTTP 503");
+    expect(calls).toBe(2);
+  });
+});
