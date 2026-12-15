@@ -1,7 +1,18 @@
 import Link from "next/link";
 import { ClaimJourneyCard } from "@/components/site/ClaimJourneyCard";
+import { DecoderTeaser, type TeaserReason } from "@/components/site/DecoderTeaser";
 import { Glow, SectionGlow } from "@/components/site/Glow";
+import { kb } from "@/lib/kb";
 import { Arrow, ButtonLink, Check, Container, Eyebrow, MockNote, SectionHeading } from "@/components/site/ui";
+
+const ACTOR: Record<string, string> = { member: "You", employer: "Employer", epfo: "EPFO", bank: "Bank" };
+const teaserReasons: TeaserReason[] = kb.reasons.map((r) => ({
+  id: r.id,
+  displayName: r.displayName,
+  summary: r.summary,
+  who: r.whoActs.map((a) => ACTOR[a]).join(" + "),
+  steps: r.fixSteps.slice(0, 3).map((f) => f.text),
+}));
 
 const CLAIM_TYPES = ["Final settlement", "Pension withdrawal", "Partial advance", "PF transfer", "Record corrections"];
 
@@ -128,7 +139,7 @@ export default function HomePage() {
           </div>
 
           {/* Decoder teaser */}
-          <div className="mt-8 grid items-center gap-8 rounded-3xl border border-line bg-white p-6 sm:p-10 lg:grid-cols-[1fr_1.1fr]">
+          <div className="mt-8 grid items-start gap-8 rounded-3xl border border-line bg-white p-6 sm:p-10 lg:grid-cols-[1fr_1.1fr]">
             <div>
               <Eyebrow>Rejection decoder</Eyebrow>
               <h3 className="mt-3 font-serif text-2xl leading-snug text-ink sm:text-3xl">
@@ -138,27 +149,12 @@ export default function HomePage() {
                 Our experts use it to read EPFO remarks in English, Hindi or Hinglish — the likely cause, how sure we are, the
                 fix, the documents, and who has to act.
               </p>
-              <ButtonLink href="/analyse" variant="secondary" className="mt-6">
-                Try the decoder <Arrow />
-              </ButtonLink>
-            </div>
-            <div aria-hidden className="rounded-2xl border border-line bg-paper p-5 text-sm">
-              <p className="text-xs text-muted">EPFO remark</p>
-              <p className="mt-2 font-mono text-[13px] leading-relaxed text-ink-soft">
-                Claim rejected — bank account number as per cheque/passbook not matching with KYC. IFSC invalid.
+              <p className="mt-6 text-sm text-muted">
+                Try it right here — it&apos;s the same engine our experts use in the{" "}
+                <Link href="/analyse" className="text-accent underline-offset-4 hover:underline">expert console</Link>.
               </p>
-              <div className="mt-5 border-t border-line pt-4">
-                <div className="flex items-center justify-between">
-                  <p className="font-medium text-ink">Bank details mismatch</p>
-                  <span className="rounded-full bg-sage-soft px-2 py-0.5 text-xs text-sage">High confidence</span>
-                </div>
-                <ol className="mt-3 space-y-1.5 text-muted">
-                  <li>1. Check the bank account and IFSC seeded on your UAN</li>
-                  <li>2. Update and verify the bank KYC on the member portal</li>
-                  <li>3. Refile once the employer approves</li>
-                </ol>
-              </div>
             </div>
+            <DecoderTeaser reasons={teaserReasons} />
           </div>
         </Container>
       </section>

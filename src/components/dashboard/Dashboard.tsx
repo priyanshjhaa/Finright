@@ -69,9 +69,9 @@ export function Dashboard({ reasons }: { reasons: Pick<Reason, "id" | "displayNa
 
 function Tile({ label, value, sub, href, hero, warn }: { label: string; value: number; sub?: string; href: string; hero?: boolean; warn?: boolean }) {
   return (
-    <Link href={href} className="rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-300 hover:shadow-sm transition focus:outline-none focus:ring-2 focus:ring-emerald-500">
+    <Link href={href} className="rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-300 hover:shadow-sm transition focus:outline-none focus:ring-2 focus:ring-indigo-200">
       <p className="text-xs text-slate-500">{label}</p>
-      <p className={`mt-1 font-semibold tabular-nums ${hero ? "text-5xl" : "text-3xl"} text-slate-900`}>{value}</p>
+      <p className={`mt-1 font-serif tabular-nums tracking-tight ${hero ? "text-5xl" : "text-4xl"} text-slate-900`}>{value}</p>
       {sub && <p className={`text-xs ${warn ? "text-amber-700" : "text-slate-500"}`}>{warn && "⚠ "}{sub}</p>}
     </Link>
   );
@@ -123,7 +123,7 @@ function BarCard({ title, caption, rows, total, empty }: { title: string; captio
                   onFocus={() => setHover(r.key)}
                   onBlur={() => setHover(null)}
                   aria-label={`${r.label}: ${r.value} case${r.value === 1 ? "" : "s"}, ${pct}% of all cases. Open filtered list.`}
-                  className={`grid grid-cols-[minmax(8rem,14rem)_1fr] items-center gap-3 rounded-md px-1.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 ${active ? "bg-slate-50" : ""}`}
+                  className={`grid grid-cols-[minmax(8rem,14rem)_1fr] items-center gap-3 rounded-md px-1.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-200 ${active ? "bg-slate-50" : ""}`}
                 >
                   <span className="flex items-center gap-2 text-sm leading-snug text-slate-700">{r.marker}<span>{r.label}</span></span>
                   <span className="flex items-center gap-2">
@@ -131,7 +131,7 @@ function BarCard({ title, caption, rows, total, empty }: { title: string; captio
                     <span className="flex-1">
                       {r.value > 0 && (
                         <span
-                          className={`block h-3 rounded-r-[4px] transition-colors ${active ? "bg-slate-900" : "bg-slate-600"}`}
+                          className={`block h-3 rounded-r-[4px] transition-colors ${active ? "bg-indigo-900" : "bg-indigo-700"}`}
                           style={{ width: `${(r.value / max) * 100}%` }}
                         />
                       )}

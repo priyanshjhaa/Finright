@@ -74,7 +74,7 @@ export function Analyzer({ reasons, samples, aiProvider }: { reasons: Reason[]; 
           rows={6}
           placeholder="e.g. Remarks: Date of exit not updated. Member name mismatch with Aadhaar."
           className={`w-full rounded-lg border px-3 py-2 text-sm font-mono leading-relaxed focus:outline-none focus:ring-2 ${
-            over ? "border-rose-400 focus:ring-rose-400" : "border-slate-300 focus:ring-emerald-500"
+            over ? "border-rose-400 focus:ring-rose-400" : "border-slate-300 focus:ring-indigo-200"
           }`}
           aria-describedby="char-count"
         />
@@ -95,7 +95,7 @@ export function Analyzer({ reasons, samples, aiProvider }: { reasons: Reason[]; 
             <button
               onClick={() => analyze(text)}
               disabled={!canSubmit}
-              className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {state.kind === "loading" ? "Analysing…" : "Analyse"}
             </button>

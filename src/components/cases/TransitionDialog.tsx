@@ -31,7 +31,7 @@ export function TransitionDialog({
           rows={3}
           maxLength={1000}
           placeholder={reopen ? "e.g. Amount returned by bank. Account closed." : "e.g. Employer unresponsive for 3 weeks"}
-          className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200"
           aria-label="Reason"
         />
         <div className="mt-4 flex justify-end gap-2">
@@ -39,7 +39,7 @@ export function TransitionDialog({
           <button
             disabled={!valid || busy}
             onClick={() => onConfirm(note.trim())}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+            className="rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
           >
             {busy ? "Saving…" : reopen ? "Reopen case" : "Confirm"}
           </button>

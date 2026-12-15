@@ -34,7 +34,7 @@ export function CaseFilters({ reasons, showStage = true }: { reasons: Pick<Reaso
   }, [q]);
 
   const active = ["q", "stage", "reason", "expert"].some((k) => sp.get(k));
-  const sel = "rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500";
+  const sel = "rounded-full border border-slate-300 bg-white px-2.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200";
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
       <input

@@ -119,7 +119,7 @@ export function CaseDetailView({ id, reasons }: { id: string; reasons: Reason[] 
 
       <header className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">{c.ref}</h1>
+          <h1 className="font-serif text-3xl tracking-tight text-ink sm:text-4xl">{c.ref}</h1>
           <StageBadge stage={c.stage} />
           <span className="text-xs text-slate-500">in stage {relativeTime(c.stageChangedAt).replace(" ago", "")}</span>
         </div>
@@ -149,7 +149,7 @@ export function CaseDetailView({ id, reasons }: { id: string; reasons: Reason[] 
                 key={s}
                 disabled={busy || !!conflict}
                 onClick={() => (requiresNote(c.stage, s) ? setPendingTo(s) : transition(s))}
-                className={`rounded-lg px-3 py-2 text-sm font-medium disabled:opacity-50 ${
+                className={`rounded-full px-4 py-2 text-sm font-medium disabled:opacity-50 ${
                   s === "ESCALATED" ? "bg-white text-fuchsia-800 ring-1 ring-fuchsia-300 hover:bg-fuchsia-50"
                   : c.stage === "SETTLED" ? "bg-white text-rose-800 ring-1 ring-rose-300 hover:bg-rose-50"
                   : "bg-slate-900 text-white hover:bg-slate-700"
@@ -218,7 +218,7 @@ export function CaseDetailView({ id, reasons }: { id: string; reasons: Reason[] 
               rows={5}
               maxLength={5000}
               placeholder="What's been done, what's pending, who to chase…"
-              className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200"
               aria-label="Case notes"
             />
             <div className="mt-2 flex justify-end gap-2">
@@ -226,7 +226,7 @@ export function CaseDetailView({ id, reasons }: { id: string; reasons: Reason[] 
               <button
                 disabled={!notesDirty || busy || !!conflict}
                 onClick={() => patch({ notes })}
-                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+                className="rounded-full bg-slate-900 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
               >
                 Save notes
               </button>
