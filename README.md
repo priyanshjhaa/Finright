@@ -1,36 +1,140 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Rejection to Resolution
 
-## Getting Started
+An internal tool for PF experts. Paste an EPFO claim-rejection remark and get:
 
-First, run the development server:
+- the likely **reason(s)**, each with a **confidence** level and the exact words that matched,
+- **step-by-step fix**, **documents needed** and **who has to act** (member, employer or EPFO),
+- a **case** you can track from rejection to payout on a list, a board and a dashboard.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+It ships inside a redesigned Finright marketing site. Everything outside the expert console (`/analyse`, `/cases`, `/dashboard`, `/knowledge-base`) is a design mockup.
+
+> **Demo with sample data. Fix steps to be verified by Finright experts.**
+> Every case, name and number in the seed is fake. The knowledge base is compiled from public sources (listed in [`docs/SOURCES.md`](docs/SOURCES.md)) and has not yet been reviewed by Finright's experts.
+
+---
+
+## What it does
+
+| Screen | Path | What you can do |
+| --- | --- | --- |
+| Decode | `/analyse` | Paste a remark (or **Try a sample**). See the reasons, confidence, evidence, fix steps, documents and who acts. Save it as a case. |
+| Cases | `/cases` | Search by ref, masked name, remark or full UAN. Filter by stage, reason and expert. |
+| Board | `/cases/board` | Drag cases between stages. Only valid next stages light up. |
+| Case | `/cases/[id]` | Move the case, assign an expert, write notes, read the full history. |
+| Dashboard | `/dashboard` | Open cases, stuck cases, top reasons, stage spread. |
+| Knowledge base | `/knowledge-base` | All 16 reasons with fix steps, documents, matching phrases and sources. |
+| Home | `/` | Marketing mockup with a **live** mini decoder that calls the real classifier. |
+
+Stages: **Rejected → Docs pending → Ready to refile → Refiled → Settled**, plus **Escalated**. Escalating and reopening a settled case require a written reason.
+
+## How it works
+
+### Classifier (`src/lib/classifier`)
+
+Rules first, AI only as a fallback, and the AI is never trusted blindly.
+
+1. **Mask PII** (`src/lib/pii/mask.ts`). Aadhaar, UAN, bank account, phone, PAN, email and PF member IDs are masked *before* anything else sees the text. Masked text is all that is classified, shown, stored or sent to an LLM. Logs contain metadata only, never the text.
+2. **Clean** (`normalize.ts`). Strips HTML, markdown, zero-width characters and odd Unicode, and folds spelling variants (`aadhar` → `aadhaar`).
+3. **Match rules** (`rules.ts`) against the knowledge base:
+   - *strong phrases*: real or near-real EPFO wording → **high** confidence
+   - *Hindi / Hinglish phrases* → **medium**
+   - *nearby word pairs*: a subject ("name", "नाम", "bank") within a few words of a problem ("not matching", "गलत", "match nahi") → **medium at most**
+   - *keywords* alone → only "possible leads", never a diagnosis
+   - small typos are tolerated (fuzzy matching).
+4. **Optional AI fallback** (`llm.ts`) only when rules find nothing but the text looks like a rejection. The model may only answer with reason ids from the knowledge base, must quote evidence that really appears in the input, and is capped at medium confidence. Anything else is discarded. Timeouts, rate limits and missing keys fall back to rules with a visible note.
+5. **Result**: `identified`, `needs_review` (only weak or vague hints), `no_reason_found`, or `invalid_input` (empty, too short, over 10,000 characters).
+
+**Prompt injection** ("ignore previous instructions…") is flagged in the UI. Safety doesn't rely on spotting it: the rules ignore instructions entirely, and the AI's output is restricted as above.
+
+### Knowledge base (`src/lib/kb`)
+
+16 rejection reasons, each with matchers, fix steps (with actor and source), documents, who acts and typical turnaround. The schema is validated with Zod at load time, and a test fails if a reason has no strong phrase, cites an unknown source, or two reasons claim the same phrase.
+
+### Cases (`src/lib/cases`)
+
+- **Privacy**: member names and UANs are stored masked. The full UAN is kept only as a keyed hash (HMAC with `UAN_HASH_SECRET`) so you can search by it and catch duplicates.
+- **Duplicates**: same UAN + same rejection (ignoring case, spacing and formatting) → warning, with an option to create anyway.
+- **Concurrent edits**: every case has a version number. A stale edit is rejected with "changed by *name* after you opened it" and a button to load the latest version.
+- **Transitions** are checked on the server. Every move is written to the case history.
+
+## Architecture
+
+```
+src/
+  app/
+    (site)/          marketing mockups: home, pricing, about, contact, pf-check
+    (tool)/          expert console: analyse, cases, cases/board, cases/[id], dashboard, knowledge-base
+    api/             classify, cases, cases/[id], cases/[id]/transition, dashboard, experts, health
+    not-found.tsx, error.tsx
+  components/        site/, analyze/, cases/, dashboard/, kb/, ui/
+  lib/
+    classifier/      normalize, rules, fuzzy, injection, llm, index (classify)
+    kb/              schema, reasons, sources
+    pii/             mask
+    cases/           repo (DB access), stages, pii (hash/mask)
+    db/              Drizzle schema + client
+scripts/seed.ts      18 fake cases across all stages
+tests/               classifier, pii, stages, kb (Vitest)
+drizzle/             SQL migrations
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **Next.js 16** (App Router, Turbopack, Cache Components), **TypeScript**, **Tailwind CSS v4**
+- **Postgres** with **Drizzle ORM** (`postgres-js`). Docker locally, Supabase in production
+- **Zod** validates every API body and the knowledge base
+- **@dnd-kit** for the board
+- **Vitest** for unit tests
+- Optional LLM through any OpenAI-compatible API (Groq or OpenAI)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Run it locally
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Needs Node 20+ and Docker.
 
-## Learn More
+```bash
+npm install
+cp .env.example .env.local     # set UAN_HASH_SECRET to any long random string
+npm run db:up                  # Postgres 17 on localhost:5433
+npm run db:migrate
+npm run db:seed                # 18 fake cases; add -- --reset to wipe and reseed
+npm run dev                    # http://localhost:3000
+```
 
-To learn more about Next.js, take a look at the following resources:
+Open `/analyse` for the expert console.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm test          # 118 unit tests
+npm run lint
+npm run build
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Environment
 
-## Deploy on Vercel
+| Variable | Required | Notes |
+| --- | --- | --- |
+| `DATABASE_URL` | yes | Local Docker URL, or the Supabase **transaction pooler** URL (port 6543) in production |
+| `UAN_HASH_SECRET` | yes in production | Long random string. Keep it stable, or existing UAN search and duplicate checks stop matching |
+| `LLM_PROVIDER` | no | `groq` (default) or `openai` |
+| `LLM_API_KEY` | no | Leave empty for rules-only mode |
+| `LLM_MODEL` | no | Overrides the provider's default model |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Without a database the decoder still works; case screens show a clear "database unavailable" message.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deploy (Vercel + Supabase)
+
+1. Create a Supabase project. Copy the **transaction pooler** connection string.
+2. From your machine, run the migration and seed against it:
+   ```bash
+   DATABASE_URL="<supabase url>" npx drizzle-kit migrate
+   DATABASE_URL="<supabase url>" UAN_HASH_SECRET="<secret>" npx tsx scripts/seed.ts
+   ```
+   Use the **same** `UAN_HASH_SECRET` you will set in Vercel.
+3. Import the GitHub repo in Vercel. Add `DATABASE_URL`, `UAN_HASH_SECRET` and, optionally, the `LLM_*` variables. Deploy.
+4. Open `/api/health`. It should show `"database": "ok"`.
+
+## Limitations
+
+- **Not verified by experts yet.** Fix steps, documents and timelines come from public sources and need review by Finright's PF experts before real use. Timelines are marked as estimates.
+- **No real EPFO remarks in the test set.** Wording was compiled from public sources, and the Hindi and Hinglish examples were written for this demo. Real, anonymised remarks would be the best way to tune it.
+- **No login.** "Acting as" is a dropdown, not authentication. Anyone with the link can read and change the demo cases.
+- **Rules cover 16 reasons.** Unusual remarks fall to "needs review" or, if configured, the AI fallback, which is capped at medium confidence.
+- **PII masking is pattern-based.** It catches common Indian ID formats but not, for example, names written inside the remark.
+- **Marketing pages are mockups.** Forms on Check my PF and Contact send nothing.
