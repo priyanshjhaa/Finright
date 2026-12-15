@@ -3,12 +3,7 @@ import { ClaimJourneyCard } from "@/components/site/ClaimJourneyCard";
 import { FlowLines } from "@/components/site/FlowLines";
 import { Arrow, ButtonLink, Check, Container, Eyebrow, MockNote, SectionHeading } from "@/components/site/ui";
 
-const STATS = [
-  { value: "17,500+", label: "claims settled" },
-  { value: "₹500 Cr+", label: "released to members" },
-  { value: "4.9", label: "average rating on Google" },
-  { value: "100%", label: "fee back if we can't resolve it" },
-];
+const CLAIM_TYPES = ["Final settlement", "Pension withdrawal", "Partial advance", "PF transfer", "Record corrections"];
 
 const REJECTIONS = [
   { title: "Name mismatch", body: "Your name on the PF record differs from Aadhaar — even a missing initial is enough.", who: "You + employer" },
@@ -19,31 +14,18 @@ const REJECTIONS = [
   { title: "Multiple member IDs", body: "Old PF accounts were never merged, so service periods clash.", who: "You + employer" },
 ];
 
-const STEPS = [
-  { title: "A free first call", body: "Tell us what happened. We ask the right questions — no commitment, no jargon." },
-  { title: "A full PF health check", body: "We read your entire PF history and flag every issue, not just the one in the remark." },
-  { title: "A plan in writing", body: "What's wrong, what fixes it, who does what, and one fixed fee — before anything starts." },
-  { title: "We do the legwork", body: "Forms, employer follow-ups and EPFO grievances, handled by your dedicated expert." },
-  { title: "Money in your account", body: "We stay on it until the claim settles. If it doesn't, your fee comes back." },
-];
+const STAGES = ["Rejected", "Docs pending", "Ready to refile", "Refiled", "Settled"];
+const CURRENT_STAGE = 2;
 
-const REASONS = [
-  {
-    title: "One expert, start to finish",
-    body: "The person who diagnoses your case is the one who closes it. You never explain your story twice.",
-  },
-  {
-    title: "A fixed fee, said upfront",
-    body: "You see the full price before we begin. Nothing gets added halfway through.",
-  },
-  {
-    title: "Built for the hard cases",
-    body: "Merged IDs, closed employers, exempted trusts, decade-old records — the cases others turn away.",
-  },
+const LOG = [
+  { when: "Today, 11:20", what: "Bank KYC approved by employer", by: "Meera P." },
+  { when: "Yesterday", what: "Cancelled-cheque copy received from member", by: "Meera P." },
+  { when: "3 days ago", what: "Moved to Docs pending", by: "Meera P." },
+  { when: "3 days ago", what: "Case opened — bank details mismatch, high confidence", by: "Decoder" },
 ];
 
 const QUOTES = [
-  { quote: "Three rejections in a year and nobody could tell me why. Finright found the real problem in one call.", name: "Aditi", place: "Pune" },
+  { quote: "Three rejections in a year and nobody could tell me why. They named the actual problem in one call.", name: "Aditi", place: "Pune" },
   { quote: "My old company had shut down. I'd given up on that money. It landed in my account five weeks later.", name: "Rahul", place: "Bengaluru" },
   { quote: "What I liked most was being told exactly what I could do myself, and what they'd handle.", name: "Farhan", place: "Hyderabad" },
 ];
@@ -55,11 +37,11 @@ const FAQ = [
   },
   {
     q: "What does it cost?",
-    a: "The health check is free. If you'd like us to take the case on, you get one fixed fee in writing before we start — refunded if we can't resolve your claim.",
+    a: "Your first review is free. If you'd like us to take the case on, you'll know the cost before any work begins.",
   },
   {
     q: "How long does it take?",
-    a: "It depends on the cause. Bank or KYC fixes can move in weeks; corrections that need your employer take longer. Your plan includes an honest estimate.",
+    a: "It depends on the cause. Bank or KYC fixes can move in weeks; corrections that need your employer take longer. You'll get an honest estimate up front.",
   },
   {
     q: "My company has shut down. Can you still help?",
@@ -76,13 +58,10 @@ export default function HomePage() {
     <>
       {/* Hero */}
       <section className="relative">
-        <Container className="grid items-center gap-14 pt-14 pb-20 sm:pt-20 lg:grid-cols-[1.25fr_1fr] lg:gap-14 lg:pt-24 lg:pb-28">
+        <Container className="grid items-center gap-14 pt-14 pb-20 sm:pt-20 lg:grid-cols-[1.25fr_1fr] lg:gap-14 lg:pt-24 lg:pb-24">
           <div className="rise">
-            <p className="inline-flex items-center gap-2 rounded-full border border-line bg-white/70 px-3 py-1 text-xs text-ink-soft">
-              <span aria-hidden className="text-clay">★</span> 4.9 on Google
-              <span aria-hidden className="h-3 w-px bg-line" /> India&apos;s first PF-focused startup
-            </p>
-            <h1 className="mt-6 font-serif text-[2.75rem] leading-[1.04] tracking-tight text-ink sm:text-6xl lg:text-[3.6rem] xl:text-[4rem]">
+            <Eyebrow>PF withdrawals · transfers · rejected claims</Eyebrow>
+            <h1 className="mt-5 font-serif text-[2.75rem] leading-[1.04] tracking-tight text-ink sm:text-6xl lg:text-[3.6rem] xl:text-[4rem]">
               Your provident fund,
               <br />
               <em className="text-accent">finally unstuck.</em>
@@ -92,15 +71,15 @@ export default function HomePage() {
               back, fix it with you, and stay on it until it&apos;s paid.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-3">
-              <ButtonLink href="/pf-report">
-                Get a free PF check <Arrow />
+              <ButtonLink href="/pf-check">
+                Check my PF <Arrow />
               </ButtonLink>
               <ButtonLink href="#rejections" variant="secondary">
                 Decode a rejection
               </ButtonLink>
             </div>
             <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
-              {["No upfront fee", "Fixed price, in writing", "Money back if unresolved"].map((t) => (
+              {["Free first review", "Plain-language diagnosis", "One expert per case"].map((t) => (
                 <li key={t} className="flex items-center gap-2">
                   <Check className="text-sage" /> {t}
                 </li>
@@ -113,24 +92,17 @@ export default function HomePage() {
         </Container>
       </section>
 
-      {/* Stats */}
-      <section aria-label="Finright in numbers" className="border-y border-line bg-white/60">
-        <Container className="grid grid-cols-2 lg:grid-cols-4">
-          {STATS.map((s, i) => (
-            <div
-              key={s.label}
-              className={`py-8 lg:py-10 ${i % 2 === 1 ? "pl-6 border-l border-line" : ""} ${i >= 2 ? "border-t border-line lg:border-t-0" : ""} ${i === 2 ? "lg:pl-6 lg:border-l" : ""}`}
-            >
-              <p className="font-serif text-3xl tracking-tight text-ink sm:text-4xl">{s.value}</p>
-              <p className="mt-1 text-sm text-muted">{s.label}</p>
-            </div>
-          ))}
-        </Container>
-        <Container className="flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-line py-5 text-sm text-muted">
-          <span className="w-full sm:w-auto">Trusted by people working at</span>
-          {["Google", "Microsoft", "Amazon", "Deloitte", "Accenture"].map((c) => (
-            <span key={c} className="font-serif text-base text-ink-soft">{c}</span>
-          ))}
+      {/* What we help with */}
+      <section aria-label="What we help with" className="border-y border-line bg-white/60">
+        <Container className="flex flex-col gap-4 py-6 sm:flex-row sm:items-center sm:gap-10">
+          <p className="shrink-0 text-sm text-muted">We help with</p>
+          <ul className="flex flex-wrap gap-2">
+            {CLAIM_TYPES.map((c) => (
+              <li key={c} className="rounded-full border border-line bg-paper px-3.5 py-1.5 text-sm text-ink-soft">
+                {c}
+              </li>
+            ))}
+          </ul>
         </Container>
       </section>
 
@@ -190,41 +162,113 @@ export default function HomePage() {
         </Container>
       </section>
 
-      {/* How it works */}
+      {/* Decode · Fix · Track */}
       <section id="how" className="scroll-mt-20 border-y border-line bg-white/60">
         <Container className="py-24">
           <SectionHeading
             eyebrow="How it works"
-            title={<>From stuck to settled, <em>in five steps.</em></>}
-            lead="No endless follow-ups on your side. You'll always know where your case stands and what happens next."
+            title={<>Decode. Fix. <em>Track.</em></>}
+            lead="Every case runs on the same three moves, and you can see each one happen."
           />
-          <ol className="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-5 lg:gap-6">
-            {STEPS.map((s, i) => (
-              <li key={s.title} className="relative lg:pr-2">
-                <span className="font-serif text-sm text-muted tabular-nums">0{i + 1}</span>
-                <div className="mt-3 h-px w-full bg-line" />
-                <h3 className="mt-5 text-base font-medium text-ink">{s.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted">{s.body}</p>
-              </li>
-            ))}
-          </ol>
+          <div className="mt-14 grid gap-6 lg:grid-cols-3">
+            <div className="flex flex-col rounded-3xl border border-line bg-paper p-7">
+              <p className="font-serif text-2xl text-ink">Decode</p>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                We turn the remark into a named cause, with how confident we are and who has to act.
+              </p>
+              <div aria-hidden className="mt-auto pt-8">
+                <div className="rounded-2xl border border-line bg-white p-4">
+                  <p className="font-mono text-xs text-muted">“DOE not available in records”</p>
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs text-accent">Date of exit missing</span>
+                    <span className="rounded-full border border-line px-2 py-0.5 text-xs text-muted">Employer acts</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-col rounded-3xl border border-line bg-paper p-7">
+              <p className="font-serif text-2xl text-ink">Fix</p>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                A short checklist of exactly what to correct and which documents it needs — nothing extra.
+              </p>
+              <ul aria-hidden className="mt-auto space-y-2 pt-8">
+                {[
+                  { t: "Employer updates exit date", done: true },
+                  { t: "Member confirms on portal", done: true },
+                  { t: "Refile the claim", done: false },
+                ].map((s) => (
+                  <li key={s.t} className="flex items-center gap-3 rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm">
+                    <span className={`flex h-4 w-4 items-center justify-center rounded-full ${s.done ? "bg-sage text-white" : "border border-line"}`}>
+                      {s.done && <Check className="h-3 w-3" />}
+                    </span>
+                    <span className={s.done ? "text-muted line-through decoration-line" : "text-ink"}>{s.t}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="flex flex-col rounded-3xl border border-line bg-paper p-7">
+              <p className="font-serif text-2xl text-ink">Track</p>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                Your case moves through clear stages, and nothing skips ahead until it&apos;s genuinely ready.
+              </p>
+              <div aria-hidden className="mt-auto pt-8">
+                <div className="rounded-2xl border border-line bg-white p-4">
+                  <div className="flex gap-1">
+                    {STAGES.map((s, i) => (
+                      <span key={s} className={`h-1.5 flex-1 rounded-full ${i <= CURRENT_STAGE ? "bg-accent" : "bg-line"}`} />
+                    ))}
+                  </div>
+                  <p className="mt-3 text-sm text-ink">{STAGES[CURRENT_STAGE]}</p>
+                  <p className="text-xs text-muted">Next: refile with corrected exit date</p>
+                </div>
+              </div>
+            </div>
+          </div>
         </Container>
       </section>
 
-      {/* Why Finright */}
+      {/* Case visibility */}
       <section>
-        <Container className="py-24">
-          <SectionHeading eyebrow="Why Finright" title={<>PF is all we do. <em>That&apos;s the point.</em></>} />
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
-            {REASONS.map((r) => (
-              <div key={r.title} className="rounded-3xl border border-line bg-white p-7">
-                <h3 className="font-serif text-xl text-ink">{r.title}</h3>
-                <p className="mt-3 text-sm leading-relaxed text-muted">{r.body}</p>
-              </div>
-            ))}
+        <Container className="grid items-center gap-14 py-24 lg:grid-cols-[1fr_1.15fr]">
+          <SectionHeading
+            eyebrow="Visibility"
+            title={<>No more wondering <em>what&apos;s happening.</em></>}
+            lead="Every case keeps a running record — each document received, each stage change, and who made it. Ask us any day and you'll get a specific answer."
+          />
+          <div className="rounded-3xl border border-line bg-white p-6 sm:p-8">
+            <ol className="flex flex-wrap items-center gap-x-2 gap-y-2 text-xs">
+              {STAGES.map((s, i) => (
+                <li key={s} className="flex items-center gap-2">
+                  <span
+                    className={`rounded-full px-2.5 py-1 ${
+                      i === CURRENT_STAGE ? "bg-ink text-paper" : i < CURRENT_STAGE ? "bg-accent-soft text-accent" : "border border-line text-muted"
+                    }`}
+                  >
+                    {s}
+                  </span>
+                  {i < STAGES.length - 1 && <span aria-hidden className="h-px w-3 bg-line" />}
+                </li>
+              ))}
+            </ol>
+            <ul className="mt-7 divide-y divide-line border-t border-line">
+              {LOG.map((l) => (
+                <li key={l.what} className="grid grid-cols-[6.5rem_1fr] gap-4 py-3.5 text-sm">
+                  <span className="text-muted">{l.when}</span>
+                  <span>
+                    <span className="text-ink">{l.what}</span>
+                    <span className="block text-xs text-muted">{l.by}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
+        </Container>
+      </section>
 
-          <div className="mt-20 grid gap-10 md:grid-cols-3">
+      {/* Voices */}
+      <section className="border-t border-line">
+        <Container className="py-24">
+          <div className="grid gap-10 md:grid-cols-3">
             {QUOTES.map((q) => (
               <figure key={q.name}>
                 <blockquote className="font-serif text-xl leading-snug text-ink">&ldquo;{q.quote}&rdquo;</blockquote>
@@ -235,7 +279,7 @@ export default function HomePage() {
             ))}
           </div>
           <div className="mt-6">
-            <MockNote>Illustrative reviews for this design demo.</MockNote>
+            <MockNote>Illustrative quotes for this design demo.</MockNote>
           </div>
         </Container>
       </section>
@@ -268,14 +312,14 @@ export default function HomePage() {
               Your money has waited <em>long enough.</em>
             </h2>
             <p className="relative mx-auto mt-4 max-w-md text-base text-paper/70">
-              Start with a free PF health check. Five minutes, no documents, no obligation.
+              Start with a free look at your PF record. A few minutes, no documents, no obligation.
             </p>
             <div className="relative mt-8 flex flex-wrap justify-center gap-3">
               <Link
-                href="/pf-report"
+                href="/pf-check"
                 className="inline-flex items-center gap-2 rounded-full bg-paper px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-white"
               >
-                Get a free PF check <Arrow />
+                Check my PF <Arrow />
               </Link>
               <Link
                 href="/contact"

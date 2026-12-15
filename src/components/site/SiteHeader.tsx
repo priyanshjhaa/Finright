@@ -6,7 +6,6 @@ import { useState } from "react";
 import { ButtonLink, Container, Wordmark } from "./ui";
 
 const NAV = [
-  { href: "/pf-report", label: "PF health check" },
   { href: "/#how", label: "How it works" },
   { href: "/pricing", label: "Pricing" },
   { href: "/about", label: "About" },
@@ -45,7 +44,7 @@ export function SiteHeader() {
           <Link href="/analyse" className="rounded-full px-3 py-1.5 text-sm text-muted transition-colors hover:text-ink">
             Expert console
           </Link>
-          <ButtonLink href="/pf-report">Free PF check</ButtonLink>
+          <ButtonLink href="/pf-check">Check my PF</ButtonLink>
         </div>
 
         <button
@@ -73,8 +72,8 @@ export function SiteHeader() {
             <Link href="/analyse" onClick={() => setOpen(false)} className="py-2.5 text-base text-muted">
               Expert console
             </Link>
-            <ButtonLink href="/pf-report" onClick={() => setOpen(false)} className="mt-3 mb-1">
-              Free PF check
+            <ButtonLink href="/pf-check" onClick={() => setOpen(false)} className="mt-3 mb-1">
+              Check my PF
             </ButtonLink>
           </Container>
         </div>

@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { PfCheck } from "@/components/site/PfCheck";
 import { Container, Eyebrow } from "@/components/site/ui";
 
-export const metadata: Metadata = { title: "Free PF health check" };
+export const metadata: Metadata = { title: "Check my PF" };
 
-export default function PfReportPage() {
+export default function PfCheckPage() {
   return (
     <Container className="pt-14 pb-8 sm:pt-20">
       <div className="max-w-2xl rise">
-        <Eyebrow>Free PF health check</Eyebrow>
+        <Eyebrow>Free PF record review</Eyebrow>
         <h1 className="mt-4 font-serif text-4xl leading-[1.08] tracking-tight text-ink sm:text-5xl">
           Know what&apos;s wrong <em>before</em> EPFO tells you.
         </h1>

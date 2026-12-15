@@ -48,10 +48,10 @@ export default function AboutPage() {
         <div className="flex flex-col items-start justify-between gap-6 rounded-3xl border border-line bg-white p-8 sm:flex-row sm:items-center sm:p-10">
           <div>
             <h2 className="font-serif text-3xl text-ink">See where your PF stands.</h2>
-            <p className="mt-2 text-sm text-muted">A free health check is the quickest way to find out.</p>
+            <p className="mt-2 text-sm text-muted">A free review of your record is the quickest way to find out.</p>
           </div>
-          <ButtonLink href="/pf-report">
-            Get a free PF check <Arrow />
+          <ButtonLink href="/pf-check">
+            Check my PF <Arrow />
           </ButtonLink>
         </div>
         <div className="mt-4">

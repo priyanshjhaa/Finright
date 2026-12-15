@@ -36,7 +36,7 @@ export function PfCheck() {
         }}
       >
         <div>
-          <p className="font-serif text-2xl text-ink">Start your free check</p>
+          <p className="font-serif text-2xl text-ink">Start your free review</p>
           <p className="mt-1 text-sm text-muted">Takes about two minutes. No documents needed.</p>
         </div>
         <Field label="Your UAN" hint="12-digit number on your payslip or PF passbook.">
@@ -54,7 +54,7 @@ export function PfCheck() {
           </Select>
         </Field>
         <SubmitButton>
-          See my PF report <Arrow />
+          See my results <Arrow />
         </SubmitButton>
         <p className="text-xs leading-relaxed text-muted">
           Design demo: nothing you type here is sent or stored. You&apos;ll see a sample report.
@@ -65,7 +65,7 @@ export function PfCheck() {
         <div className={`rounded-3xl border border-line bg-white p-6 transition-opacity duration-500 sm:p-8 ${shown ? "opacity-100" : "opacity-60"}`}>
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-xs text-muted">PF health report · {shown ? "Sample" : "Preview"}</p>
+              <p className="text-xs text-muted">PF record review · {shown ? "Sample" : "Preview"}</p>
               <p className="mt-1 font-serif text-2xl text-ink">Rohan K.</p>
             </div>
             <span className="rounded-full border border-line px-2.5 py-1 text-xs text-muted">3 employers · 9 yrs</span>

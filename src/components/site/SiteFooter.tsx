@@ -5,7 +5,7 @@ const COLUMNS = [
   {
     title: "For members",
     links: [
-      { href: "/pf-report", label: "Free PF health check" },
+      { href: "/pf-check", label: "Check my PF" },
       { href: "/#rejections", label: "Why claims get rejected" },
       { href: "/pricing", label: "Pricing" },
     ],
@@ -34,7 +34,7 @@ export function SiteFooter() {
         <div className="max-w-xs">
           <Wordmark />
           <p className="mt-4 text-sm leading-relaxed text-muted">
-            PF withdrawals and transfers, handled end to end by people who do nothing else.
+            PF withdrawals, transfers and rejected claims — diagnosed clearly and followed through.
           </p>
           <p className="mt-4 text-sm text-muted">Mumbai, India</p>
         </div>
