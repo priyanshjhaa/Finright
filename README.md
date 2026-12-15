@@ -6,6 +6,8 @@ An internal tool for PF experts. Paste an EPFO claim-rejection remark and get:
 - **step-by-step fix**, **documents needed** and **who has to act** (member, employer or EPFO),
 - a **case** you can track from rejection to payout on a list, a board and a dashboard.
 
+**Live demo: [finright-six.vercel.app](https://finright-six.vercel.app)**. The expert console starts at [`/analyse`](https://finright-six.vercel.app/analyse). There is no login, so anyone with the link can move or edit the sample cases.
+
 It ships inside a redesigned Finright marketing site. Everything outside the expert console (`/analyse`, `/cases`, `/dashboard`, `/knowledge-base`) is a design mockup.
 
 > **Demo with sample data. Fix steps to be verified by Finright experts.**
@@ -44,7 +46,7 @@ Rules first, AI only as a fallback, and the AI is never trusted blindly.
 4. **Optional AI fallback** (`llm.ts`) only when rules find nothing but the text looks like a rejection. The model may only answer with reason ids from the knowledge base, must quote evidence that really appears in the input, and is capped at medium confidence. Anything else is discarded. Timeouts, rate limits and missing keys fall back to rules with a visible note.
 5. **Result**: `identified`, `needs_review` (only weak or vague hints), `no_reason_found`, or `invalid_input` (empty, too short, over 10,000 characters).
 
-**Prompt injection** ("ignore previous instructions…") is flagged in the UI. Safety doesn't rely on spotting it: the rules ignore instructions entirely, and the AI's output is restricted as above.
+**Prompt injection** ("ignore previous instructions…", fake `</rejection_text>` tags, "SYSTEM:" lines, our own reason IDs typed into the text) is flagged in the UI. Those parts are left out before matching: the rules and the AI only see the rest of the text, and AI evidence must come from it. The expert still sees the full pasted text.
 
 ### Knowledge base (`src/lib/kb`)
 
@@ -101,7 +103,7 @@ npm run dev                    # http://localhost:3000
 Open `/analyse` for the expert console.
 
 ```bash
-npm test          # 118 unit tests
+npm test          # 129 unit tests
 npm run lint
 npm run build
 ```
