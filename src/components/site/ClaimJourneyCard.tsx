@@ -13,7 +13,7 @@ export function ClaimJourneyCard() {
   return (
     <div className="relative">
       <div aria-hidden className="absolute -inset-6 -z-10 rounded-[2.5rem] bg-gradient-to-br from-accent-soft via-paper to-sage-soft opacity-80 blur-2xl" />
-      <figure className="rounded-3xl border border-line bg-white/90 p-6 shadow-[0_1px_2px_rgba(23,25,31,0.04),0_12px_32px_-12px_rgba(23,25,31,0.12)] sm:p-7">
+      <figure className="rounded-3xl border border-line bg-white p-6 shadow-[0_1px_2px_rgba(23,25,31,0.04),0_12px_32px_-12px_rgba(23,25,31,0.12)] sm:p-7">
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-xs text-muted">Case R2R-0142 · Final settlement</p>

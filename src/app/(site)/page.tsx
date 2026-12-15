@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ClaimJourneyCard } from "@/components/site/ClaimJourneyCard";
+import { FlowLines } from "@/components/site/FlowLines";
 import { Arrow, ButtonLink, Check, Container, Eyebrow, MockNote, SectionHeading } from "@/components/site/ui";
 
 const STATS = [
@@ -74,7 +75,7 @@ export default function HomePage() {
   return (
     <>
       {/* Hero */}
-      <section className="relative overflow-hidden">
+      <section className="relative">
         <Container className="grid items-center gap-14 pt-14 pb-20 sm:pt-20 lg:grid-cols-[1.25fr_1fr] lg:gap-14 lg:pt-24 lg:pb-28">
           <div className="rise">
             <p className="inline-flex items-center gap-2 rounded-full border border-line bg-white/70 px-3 py-1 text-xs text-ink-soft">
@@ -262,6 +263,7 @@ export default function HomePage() {
         <Container>
           <div className="relative overflow-hidden rounded-[2rem] bg-ink px-6 py-16 text-center sm:px-12 sm:py-20">
             <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(236,238,246,0.12),transparent_60%)]" />
+            <FlowLines tone="light" className="absolute inset-0 h-full w-full" />
             <h2 className="relative font-serif text-3xl leading-tight text-paper sm:text-5xl">
               Your money has waited <em>long enough.</em>
             </h2>
