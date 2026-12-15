@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ClaimJourneyCard } from "@/components/site/ClaimJourneyCard";
-import { FlowLines } from "@/components/site/FlowLines";
+import { Glow } from "@/components/site/Glow";
 import { Arrow, ButtonLink, Check, Container, Eyebrow, MockNote, SectionHeading } from "@/components/site/ui";
 
 const CLAIM_TYPES = ["Final settlement", "Pension withdrawal", "Partial advance", "PF transfer", "Record corrections"];
@@ -306,8 +306,7 @@ export default function HomePage() {
       <section>
         <Container>
           <div className="relative overflow-hidden rounded-[2rem] bg-ink px-6 py-16 text-center sm:px-12 sm:py-20">
-            <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(236,238,246,0.12),transparent_60%)]" />
-            <FlowLines tone="light" className="absolute inset-0 h-full w-full" />
+            <Glow tone="ink" />
             <h2 className="relative font-serif text-3xl leading-tight text-paper sm:text-5xl">
               Your money has waited <em>long enough.</em>
             </h2>
