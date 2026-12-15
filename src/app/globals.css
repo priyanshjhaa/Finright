@@ -20,6 +20,10 @@
   --color-sage-soft: #e9f1ec;
   --color-clay: #9a5b3c;
   --color-clay-soft: #f6ece5;
+  /* Luminous tints used only for background glows. */
+  --color-glow-blue: #c3cbfa;
+  --color-glow-mint: #c6ead6;
+  --color-glow-peach: #fbd9c0;
 }
 
 body {

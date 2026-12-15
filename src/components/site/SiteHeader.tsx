@@ -17,7 +17,7 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/85 backdrop-blur-md">
+    <header className="sticky top-0 z-40 bg-paper/30 backdrop-blur-xl">
       <Container className="flex h-16 items-center gap-8">
         <Link href="/" aria-label="Finright home" onClick={() => setOpen(false)}>
           <Wordmark />
@@ -62,7 +62,7 @@ export function SiteHeader() {
       </Container>
 
       {open && (
-        <div id="mobile-nav" className="border-t border-line/70 md:hidden">
+        <div id="mobile-nav" className="md:hidden">
           <Container className="flex flex-col py-3">
             {NAV.map((n) => (
               <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className="py-2.5 text-base text-ink">

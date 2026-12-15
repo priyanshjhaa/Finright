@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ClaimJourneyCard } from "@/components/site/ClaimJourneyCard";
-import { Glow } from "@/components/site/Glow";
+import { Glow, SectionGlow } from "@/components/site/Glow";
 import { Arrow, ButtonLink, Check, Container, Eyebrow, MockNote, SectionHeading } from "@/components/site/ui";
 
 const CLAIM_TYPES = ["Final settlement", "Pension withdrawal", "Partial advance", "PF transfer", "Record corrections"];
@@ -93,12 +93,12 @@ export default function HomePage() {
       </section>
 
       {/* What we help with */}
-      <section aria-label="What we help with" className="border-y border-line bg-white/60">
-        <Container className="flex flex-col gap-4 py-6 sm:flex-row sm:items-center sm:gap-10">
+      <section aria-label="What we help with">
+        <Container className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-8">
           <p className="shrink-0 text-sm text-muted">We help with</p>
           <ul className="flex flex-wrap gap-2">
             {CLAIM_TYPES.map((c) => (
-              <li key={c} className="rounded-full border border-line bg-paper px-3.5 py-1.5 text-sm text-ink-soft">
+              <li key={c} className="rounded-full bg-white/70 px-3.5 py-1.5 text-sm text-ink-soft shadow-[0_1px_2px_rgba(23,25,31,0.05)]">
                 {c}
               </li>
             ))}
@@ -107,8 +107,9 @@ export default function HomePage() {
       </section>
 
       {/* Why claims get rejected */}
-      <section id="rejections" className="scroll-mt-20">
-        <Container className="py-24">
+      <section id="rejections" className="relative scroll-mt-20">
+        <SectionGlow className="top-1/3 right-[-8rem] h-96 w-96 bg-glow-blue/60" />
+        <Container className="pt-20 pb-24">
           <SectionHeading
             eyebrow="Why claims get rejected"
             title={<>Most rejections come down to <em>a handful of reasons.</em></>}
@@ -163,7 +164,9 @@ export default function HomePage() {
       </section>
 
       {/* Decode · Fix · Track */}
-      <section id="how" className="scroll-mt-20 border-y border-line bg-white/60">
+      <section id="how" className="relative scroll-mt-20">
+        <SectionGlow className="top-1/4 -left-40 h-[28rem] w-[28rem] bg-glow-mint/70" />
+        <SectionGlow className="bottom-0 right-0 h-80 w-80 bg-glow-blue/60" />
         <Container className="py-24">
           <SectionHeading
             eyebrow="How it works"
@@ -171,7 +174,7 @@ export default function HomePage() {
             lead="Every case runs on the same three moves, and you can see each one happen."
           />
           <div className="mt-14 grid gap-6 lg:grid-cols-3">
-            <div className="flex flex-col rounded-3xl border border-line bg-paper p-7">
+            <div className="flex flex-col rounded-3xl border border-line/70 bg-white/70 p-7 backdrop-blur-sm">
               <p className="font-serif text-2xl text-ink">Decode</p>
               <p className="mt-2 text-sm leading-relaxed text-muted">
                 We turn the remark into a named cause, with how confident we are and who has to act.
@@ -186,7 +189,7 @@ export default function HomePage() {
                 </div>
               </div>
             </div>
-            <div className="flex flex-col rounded-3xl border border-line bg-paper p-7">
+            <div className="flex flex-col rounded-3xl border border-line/70 bg-white/70 p-7 backdrop-blur-sm">
               <p className="font-serif text-2xl text-ink">Fix</p>
               <p className="mt-2 text-sm leading-relaxed text-muted">
                 A short checklist of exactly what to correct and which documents it needs — nothing extra.
@@ -206,7 +209,7 @@ export default function HomePage() {
                 ))}
               </ul>
             </div>
-            <div className="flex flex-col rounded-3xl border border-line bg-paper p-7">
+            <div className="flex flex-col rounded-3xl border border-line/70 bg-white/70 p-7 backdrop-blur-sm">
               <p className="font-serif text-2xl text-ink">Track</p>
               <p className="mt-2 text-sm leading-relaxed text-muted">
                 Your case moves through clear stages, and nothing skips ahead until it&apos;s genuinely ready.
@@ -266,7 +269,8 @@ export default function HomePage() {
       </section>
 
       {/* Voices */}
-      <section className="border-t border-line">
+      <section className="relative">
+        <SectionGlow className="top-0 left-1/3 h-72 w-[32rem] bg-glow-peach/60" />
         <Container className="py-24">
           <div className="grid gap-10 md:grid-cols-3">
             {QUOTES.map((q) => (
@@ -285,7 +289,7 @@ export default function HomePage() {
       </section>
 
       {/* FAQ */}
-      <section className="border-t border-line">
+      <section>
         <Container className="grid gap-12 py-24 lg:grid-cols-[1fr_1.6fr]">
           <SectionHeading eyebrow="Questions" title={<>Good to know <em>before you call.</em></>} />
           <div className="divide-y divide-line border-y border-line">

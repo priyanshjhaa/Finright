@@ -29,7 +29,8 @@ const COLUMNS = [
 
 export function SiteFooter() {
   return (
-    <footer className="mt-24 border-t border-line bg-paper-deep/60">
+    <footer className="relative mt-24 overflow-hidden">
+      <div aria-hidden className="pointer-events-none absolute -bottom-40 left-1/2 -z-10 h-80 w-[48rem] -translate-x-1/2 rounded-full bg-glow-blue/50 blur-[110px]" />
       <Container className="grid gap-10 py-14 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div className="max-w-xs">
           <Wordmark />
@@ -53,8 +54,8 @@ export function SiteFooter() {
           </div>
         ))}
       </Container>
-      <div className="border-t border-line">
-        <Container className="flex flex-col gap-2 py-6 text-xs leading-relaxed text-muted sm:flex-row sm:justify-between">
+      <div>
+        <Container className="flex flex-col gap-2 pt-2 pb-8 text-xs leading-relaxed text-muted sm:flex-row sm:justify-between">
           <p>Finright is a private firm and is not affiliated with EPFO or the Government of India.</p>
           <p>Design demo — case examples and reviews shown are illustrative.</p>
         </Container>

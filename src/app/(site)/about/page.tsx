@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SectionGlow } from "@/components/site/Glow";
 import { Arrow, ButtonLink, Container, Eyebrow, MockNote } from "@/components/site/ui";
 
 export const metadata: Metadata = { title: "About" };
@@ -32,7 +33,8 @@ export default function AboutPage() {
         </div>
       </Container>
 
-      <section className="mt-24 border-y border-line bg-white/60">
+      <section className="relative mt-24">
+        <SectionGlow className="top-0 left-1/4 h-80 w-[36rem] bg-glow-mint/70" />
         <Container className="grid gap-10 py-20 md:grid-cols-3">
           {VALUES.map((v, i) => (
             <div key={v.title}>
