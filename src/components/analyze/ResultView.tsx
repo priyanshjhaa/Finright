@@ -45,8 +45,9 @@ export function ResultView({
         <div className="grid gap-2">
           {result.flags.injectionSuspected && (
             <Notice tone="rose" icon="🛡️">
-              <strong>Possible prompt-injection detected.</strong> The pasted text contains instructions aimed at an AI.
-              They were ignored. Only reasons from the knowledge base can be returned, and fix steps never come from the AI.
+              <strong>Possible prompt-injection detected.</strong> Part of the pasted text reads as instructions to an AI.
+              Those parts were left out of the analysis, so no reason below comes from them. Only knowledge-base reasons
+              can be returned, and fix steps never come from the AI.
             </Notice>
           )}
           {piiEntries.length > 0 && (

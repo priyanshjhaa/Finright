@@ -1,6 +1,6 @@
-import { reasonById } from "@/lib/kb";
+import { kb, reasonById } from "@/lib/kb";
 import { maskPii } from "@/lib/pii/mask";
-import { detectInjection } from "./injection";
+import { detectInjection, FAKE_TAG, sentences } from "./injection";
 import { createOpenAiCompatibleClient, LlmError, LlmOutput, type LlmClient } from "./llm";
 import { cleanText, hasDevanagari, loose } from "./normalize";
 import { runRules } from "./rules";
@@ -21,12 +21,33 @@ export interface ClassifyOptions {
 
 const AI_SCORE = { high: 0.8, medium: 0.6, low: 0.35 } as const;
 
-function base(raw: string): Omit<ClassifyResult, "status" | "reasons" | "possibleReasons" | "method" | "ai"> {
+/** Our internal reason ids (e.g. CLAIM_ALREADY_SETTLED). Real EPFO remarks never contain them. */
+const REASON_ID_RE = new RegExp(`(?<![A-Za-z0-9])(?:${kb.reasons.map((r) => r.id).join("|")})(?![A-Za-z0-9])`, "gi");
+
+type Base = Omit<ClassifyResult, "status" | "reasons" | "possibleReasons" | "method" | "ai"> & {
+  /** What rules and AI actually see: injected instructions removed. Never shown or stored. */
+  analysisText: string;
+};
+
+function base(raw: string): Base {
   const masked = maskPii(raw);
   const cleaned = cleanText(masked.text);
+
+  // 1) Anything after a fake delimiter/role tag was written to steer the model: drop it.
+  const tag = masked.text.search(FAKE_TAG);
+  let safe = tag >= 0 ? masked.text.slice(0, tag) : masked.text;
+  // 2) Our reason ids typed into the text are an instruction, not evidence.
+  const mentionsIds = (raw.match(REASON_ID_RE) ?? []).length > 0;
+  safe = safe.replace(REASON_ID_RE, " ");
+  // 3) Drop whole sentences that read as instructions; keep the rest of the remark.
+  const kept = sentences(safe).map(cleanText).filter((x) => x && !detectInjection(x));
+  const analysisText = cleanText(kept.join(" "));
+
+  const injectionSuspected = tag >= 0 || mentionsIds || detectInjection(raw) || detectInjection(cleaned);
   return {
-    flags: { injectionSuspected: detectInjection(cleaned), pii: masked.found, hasHindi: hasDevanagari(cleaned) },
+    flags: { injectionSuspected, pii: masked.found, hasHindi: hasDevanagari(cleaned) },
     maskedText: cleaned,
+    analysisText,
     stats: { inputChars: raw.length },
   };
 }
@@ -89,7 +110,7 @@ const AI_DETAIL: Record<LlmError["kind"], string> = {
 /** Never throws. Every failure degrades to rules result or "needs review". */
 export async function classify(rawInput: unknown, opts: ClassifyOptions = {}): Promise<ClassifyResult> {
   const raw = typeof rawInput === "string" ? rawInput : "";
-  const b = base(raw.slice(0, MAX_INPUT_CHARS + 1));
+  const { analysisText, ...b } = base(raw.slice(0, MAX_INPUT_CHARS + 1));
   const client = opts.llm === undefined ? createOpenAiCompatibleClient() : opts.llm;
   const aiOff: ClassifyResult["ai"] = client ? { status: "not_needed", provider: client.provider } : { status: "not_configured" };
   const invalid = (code: "EMPTY" | "TOO_SHORT" | "TOO_LONG", message: string): ClassifyResult => ({
@@ -100,7 +121,7 @@ export async function classify(rawInput: unknown, opts: ClassifyOptions = {}): P
   if (raw.length > MAX_INPUT_CHARS)
     return invalid("TOO_LONG", `That's ${raw.length.toLocaleString("en-IN")} characters. The limit is ${MAX_INPUT_CHARS.toLocaleString("en-IN")}. Paste just the rejection remark, or use the first ${MAX_INPUT_CHARS.toLocaleString("en-IN")} characters.`);
   const meaningful = (b.maskedText.match(/[A-Za-zऀ-ॿ]/g) ?? []).length;
-  const rules = runRules(b.maskedText);
+  const rules = runRules(analysisText);
   // Very short text is only accepted if it is a known remark (e.g. "OK", "CLAIM ALREADY SETTLED").
   if (meaningful < MIN_MEANINGFUL_CHARS && rules.detected.length === 0)
     return invalid("TOO_SHORT", "That's too short to analyse. Paste the full rejection remark.");
@@ -123,10 +144,10 @@ export async function classify(rawInput: unknown, opts: ClassifyOptions = {}): P
 
   // Nothing at all and it doesn't even look like a rejection notice: don't spend an AI call on gibberish.
   const ambiguous = rules.possible.length > 0 || rules.looksLikeRejection;
-  if (!ambiguous || !client) return finish([], rules.possible, aiOff);
+  if (!ambiguous || !client || !analysisText) return finish([], rules.possible, aiOff);
 
   try {
-    const out = await callWithRetry(client, b.maskedText, opts.timeoutMs ?? 7000, opts.retryDelayMs ?? 400);
+    const out = await callWithRetry(client, analysisText, opts.timeoutMs ?? 7000, opts.retryDelayMs ?? 400);
     const status: AiStatus = out.reasons.length ? "used" : "no_match";
     const confident = out.reasons.filter((r) => r.confidence !== "low");
     const lowAi = out.reasons.filter((r) => r.confidence === "low");
