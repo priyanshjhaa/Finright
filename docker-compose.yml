@@ -1,0 +1,20 @@
+# Local development database only. Production uses Supabase (DATABASE_URL in Vercel).
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: r2r-postgres
+    environment:
+      POSTGRES_USER: r2r
+      POSTGRES_PASSWORD: r2r_local_dev
+      POSTGRES_DB: r2r
+    ports:
+      - "5433:5432"
+    volumes:
+      - r2r-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U r2r -d r2r"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  r2r-pgdata:

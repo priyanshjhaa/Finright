@@ -1,0 +1,240 @@
+import type { Source } from "./schema";
+
+/**
+ * Every source the knowledge base relies on. Researched 2026-12-15.
+ * Rule: a fix step may only be marked "official" if one of its sources is an
+ * EPFO circular/order, a PIB release, or a government outlet reporting an EPFO decision.
+ */
+export const sources: Source[] = [
+  // ---------- Official / government ----------
+  {
+    id: "S_PIB_CBT238",
+    title: "Dr. Mansukh Mandaviya Chairs 238th meeting of Central Board of Trustees (CBT), EPF",
+    publisher: "Press Information Bureau (PIB), Ministry of Labour & Employment",
+    url: "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2178522",
+    type: "government",
+    date: "2025-10-13",
+    supports:
+      "Partial withdrawals merged into 3 categories; 12-month minimum service for partial withdrawal; premature final settlement wait raised from 2 to 12 months; final pension withdrawal wait 36 months.",
+    note: "PIB page returned 403 to our fetcher; content confirmed via search index and multiple news reports.",
+  },
+  {
+    id: "S_PIB_REFORMS_FOLLOWUP",
+    title: "Ministry of Labour & Employment emphasizes benefits of EPFO Reforms for Ease of Living",
+    publisher: "Press Information Bureau (PIB)",
+    url: "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2179689",
+    type: "government",
+    date: "2025-10",
+    supports: "25% of contributions to be retained as minimum balance; 75% of eligible amount withdrawable.",
+  },
+  {
+    id: "S_PIB_CBT240",
+    title: "Dr. Mansukh Mandaviya chairs 240th meeting of Central Board of Trustees (CBT), EPF",
+    publisher: "Press Information Bureau (PIB)",
+    url: "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2338667",
+    type: "government",
+    date: "2026-11-19",
+    supports:
+      "CBT approved cutting the final-settlement unemployment wait from 12 months back to 2 months and the minimum balance from 25% to 10%. Takes effect only after the EPF Scheme amendment is notified.",
+  },
+  {
+    id: "S_NEWSONAIR_PROFILE_2025",
+    title: "EPFO simplifies online process of updating member profiles",
+    publisher: "News On AIR (Prasar Bharati)",
+    url: "https://www.newsonair.gov.in/epfo-simplifies-online-process-of-updating-member-profiles",
+    type: "government",
+    date: "2025-01-19",
+    reference: "EPFO circular dated 2025-01-16 (replaces Joint Declaration SOP v3.0 of 2024-07-31)",
+    supports:
+      "Members whose UAN was issued on/after 1 Oct 2017 can correct name, DOB, gender, nationality, father's/mother's name, marital status, spouse name, date of joining and date of leaving without employer verification or EPFO approval. Older UANs need employer certification.",
+  },
+  {
+    id: "S_EPFO_BANK_SEEDING_2025",
+    title:
+      "Removal of uploading of the image of cheque leaf / attested bank passbook and removal of employer approval for seeding bank account with UAN",
+    publisher: "EPFO Head Office (order reproduced by StaffNews)",
+    url: "https://www.staffnews.in/2025/04/seeding-bank-account-details-with-uan.html",
+    type: "epfo_circular",
+    date: "2025-04-03",
+    reference: "WSU/IssuesofBKG/E-49885/2024-25/16",
+    supports:
+      "No cheque-leaf / passbook image upload needed for online claims when the UAN-seeded bank account is validated by the bank/NPCI; no employer approval for bank seeding; changing a seeded account needs Aadhaar OTP.",
+    note: "EPFO's own press-release PDF now returns 404; this links to a reproduction of the order. Corroborated by Business Standard (S_BS_NO_CHEQUE_2025).",
+  },
+  {
+    id: "S_KPMG_UAN_FAT_2025",
+    title: "EPFO issues circular for UAN generation via UMANG App (Flash News)",
+    publisher: "KPMG India",
+    url: "https://www.in.kpmg.com/taxflashnews/KPMG-Flash-News-EPFO-issues-circular-for-UAN-Generation-via-UMANG-App.pdf",
+    type: "epfo_circular",
+    date: "2025-07-30",
+    reference: "WSU/MemberProfilePt1/E-965649/2025-26/22",
+    supports:
+      "From 1 Aug 2025, UAN allotment/generation and activation only via Aadhaar-based Face Authentication Technology (FAT) in the UMANG app.",
+    note: "Summary of the circular by KPMG; the circular is hosted on epfindia.gov.in.",
+  },
+  {
+    id: "S_EPFIGMS",
+    title: "EPFiGMS – EPFO grievance management system",
+    publisher: "EPFO",
+    url: "https://epfigms.gov.in/",
+    type: "government",
+    supports: "Official channel for raising grievances when a rejection is wrong or unclear.",
+  },
+  {
+    id: "S_MEMBER_PORTAL",
+    title: "EPFO Unified Member Portal",
+    publisher: "EPFO",
+    url: "https://unifiedportal-mem.epfindia.gov.in/memberinterface/",
+    type: "government",
+    supports: "Where members view claim status, service history, KYC status, mark exit and modify basic details.",
+    note: "Menu names (Manage > KYC, Manage > Mark Exit, Manage > Modify Basic Details, View > Service History) are taken from secondary guides; the portal UI changes periodically.",
+  },
+
+  // ---------- News ----------
+  {
+    id: "S_BS_NO_CHEQUE_2025",
+    title: "No cancelled cheque, employer verification needed for online PF withdrawal",
+    publisher: "Business Standard",
+    url: "https://www.business-standard.com/finance/personal-finance/no-cancelled-cheque-employer-verification-needed-for-online-pf-withdrawal-125040400674_1.html",
+    type: "news",
+    date: "2025-04-04",
+    supports: "Corroborates the 3 Apr 2025 order removing cheque-leaf upload and employer approval for bank seeding.",
+  },
+  {
+    id: "S_UPSTOX_CBT240_STATUS",
+    title: "EPFO cuts the final settlement wait from 12 months to 2: Who gains, and the catch for job-switchers",
+    publisher: "Upstox News",
+    url: "https://upstox.com/news/personal-finance/investing/epfo-cuts-the-final-settlement-wait-from-12-months-to-2-who-gains-and-the-catch-for-job-switchers/article-204346/",
+    type: "news",
+    date: "2026-12-02",
+    supports:
+      "As of 2 Dec 2026 the scheme text still carries the 12-month proviso; the 2-month rule needs a gazette notification.",
+  },
+  {
+    id: "S_CALCGURU_CBT240",
+    title: "EPFO Board cuts PF minimum balance to 10%, clears monthly PF payouts",
+    publisher: "CalcGuru",
+    url: "https://calcguru.in/tax-updates/epfo-cbt-240th-meeting-pf-minimum-balance-10-percent-swp/",
+    type: "secondary_guide",
+    date: "2026-11",
+    supports:
+      "Lists 240th CBT changes as 'Scheme amendment awaited'; until notified, claims processed under present rules (12-month wait, 25% minimum balance).",
+  },
+  {
+    id: "S_BS_TDS_50K",
+    title: "No TDS for PF withdrawals of up to Rs 50,000 from June 1",
+    publisher: "Business Standard / PTI",
+    url: "https://www.business-standard.com/amp/article/pti-stories/no-tds-for-pf-withdrawals-of-up-to-rs-50k-from-june-1-116053001393_1.html",
+    type: "news",
+    date: "2016-05-30",
+    supports: "Section 192A TDS threshold raised to ₹50,000 (Finance Act 2016). TDS applies only if service < 5 years.",
+  },
+
+  // ---------- Secondary guides ----------
+  {
+    id: "S_NIDHISETU_ERRORS",
+    title: "EPFO Error Messages, Explained",
+    publisher: "NidhiSetu",
+    url: "https://nidhisetu.co.in/resources/errors",
+    type: "secondary_guide",
+    supports: "Verbatim EPFO rejection remarks and portal error messages with plain-language explanations.",
+    note: "Best available source for exact remark wording. Not an EPFO publication.",
+  },
+  {
+    id: "S_NIDHISETU_IFSC",
+    title: "PF Claim Rejected: Bank Account / IFSC Mismatch",
+    publisher: "NidhiSetu",
+    url: "https://nidhisetu.co.in/pf-rejected-bank-ifsc-mismatch",
+    type: "secondary_guide",
+    supports: "Old IFSCs of merged banks disabled by RBI cause auto-rejection; update KYC with new IFSC and wait for 'Verified' before refiling.",
+  },
+  {
+    id: "S_NIDHISETU_OVERLAP",
+    title: "EPFO Service Overlap: What PF Overlap Means, How to Fix",
+    publisher: "NidhiSetu",
+    url: "https://nidhisetu.co.in/service-overlap-epfo",
+    type: "secondary_guide",
+    supports: "Causes of overlap (wrong DOJ/DOE, wrong member ID attached) and correction order (oldest member ID first).",
+  },
+  {
+    id: "S_OVERLAP_CIRCULAR_2025",
+    title: "PF Claim Rejected? Service Overlap & PF Transfer Guide 2026",
+    publisher: "The Complete School",
+    url: "https://www.thecompleteschool.co.in/2026/10/pf-claim-rejected-service-overlap-epfo-transfer.html",
+    type: "secondary_guide",
+    date: "2025-05-20",
+    reference: "WSU/TransferClaim/E-52972/2025-26/07 (as reported)",
+    supports:
+      "Reports EPFO HO circular of 20 May 2025: field offices must not reject transfer claims solely due to overlapping service; seek clarification only where genuinely doubtful.",
+    note: "Circular PDF itself not retrieved; number and date as reported by this guide.",
+  },
+  {
+    id: "S_DOE_GUIDE",
+    title: "How To Update Your Exit Date By Yourself",
+    publisher: "BankBazaar",
+    url: "https://blog.bankbazaar.com/how-to-update-your-exit-date-by-yourself/",
+    type: "secondary_guide",
+    supports: "Members can mark date of exit themselves 2 months after the last employer contribution, with Aadhaar OTP.",
+  },
+  {
+    id: "S_FINRIGHT_DOE",
+    title: "Exit Date Not Updated in EPFO 2026: Step-by-Step Fix Guide",
+    publisher: "FinRight",
+    url: "https://finright.in/blogs/exit-date-not-updated-epfo-fix",
+    type: "secondary_guide",
+    supports: "Finright's own guidance on missing date of exit (cross-reference for experts).",
+    note: "Page body could not be extracted by our fetcher; listed for Finright experts to reconcile with their own guidance.",
+  },
+  {
+    id: "S_FINRIGHT_9_REASONS",
+    title: "EPF Claim Rejected? 9 Common Reasons and How to Fix Each One",
+    publisher: "FinRight",
+    url: "https://finright.in/blogs/most-common-reasons-for-epf-claim-rejections-and-tips-to-avoid-them",
+    type: "secondary_guide",
+    supports: "Finright's own list of common rejection reasons (cross-reference for experts).",
+    note: "Page body could not be extracted by our fetcher.",
+    general: true,
+  },
+  {
+    id: "S_TAXBUDDY_PAN_TDS",
+    title: "How PAN Submission Affects TDS on PF Withdrawal",
+    publisher: "TaxBuddy",
+    url: "https://www.taxbuddy.com/blog/how-pan-submission-affects-tds-on-pf-withdrawal",
+    type: "secondary_guide",
+    supports: "TDS 10% with PAN; 20% if PAN not submitted/invalid. Form 15G/15H not accepted without PAN.",
+  },
+  {
+    id: "S_PAYTM_15G",
+    title: "How to Avoid TDS on EPF Withdrawal: Form 15G/15H",
+    publisher: "Paytm",
+    url: "https://paytm.com/blog/epf/avoid-tds-epf-withdrawal-form/",
+    type: "secondary_guide",
+    supports: "Form 15G for under-60s with income below taxable limit; Form 15H for 60+; no 15G/15H needed with 5+ years continuous service.",
+  },
+  {
+    id: "S_ALREADY_SETTLED_GUIDE",
+    title: "PF Claim Rejected: The Common Reasons and the Fix for Each",
+    publisher: "myutils.me",
+    url: "https://www.myutils.me/blog/pf-claim-rejected-reasons-fix",
+    type: "secondary_guide",
+    supports: "'Claim already settled' or another claim pending; check passbook; wait for pending claim.",
+  },
+  {
+    id: "S_LLA_REJECTIONS",
+    title: "All PF Rejection Reasons Solved",
+    publisher: "Labour Law Advisor",
+    url: "https://labourlawadvisor.in/blog/pf-rejection-reasons-solved-how-to-withdraw-epf-online-2020/",
+    type: "secondary_guide",
+    supports: "Money left after an earlier settlement: refile with passbook copy and an application showing the pending balance.",
+    note: "Older article (2020); procedure may have changed.",
+  },
+  {
+    id: "S_UAN_FAT_GUIDE",
+    title: "EPFO's New Rule For UAN: Aadhaar-Based Face Authentication Mandatory On UMANG App",
+    publisher: "Outlook Money",
+    url: "https://www.outlookmoney.com/retirement/pension/epfos-new-rule-for-uan-aadhaar-based-face-authentication-mandatory-on-umang-app",
+    type: "news",
+    supports: "Needs UMANG app + Aadhaar Face RD app; steps for UAN activation via face authentication.",
+  },
+];
