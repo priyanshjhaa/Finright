@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const NAV = [
-  { href: "/", label: "Analyse", match: (p: string) => p === "/" },
+  { href: "/analyse", label: "Analyse", match: (p: string) => p.startsWith("/analyse") },
   { href: "/cases", label: "Cases", match: (p: string) => p === "/cases" || /^\/cases\/[0-9a-f-]{36}/.test(p) },
   { href: "/cases/board", label: "Board", match: (p: string) => p.startsWith("/cases/board") },
   { href: "/dashboard", label: "Dashboard", match: (p: string) => p.startsWith("/dashboard") },
