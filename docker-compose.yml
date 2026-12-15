@@ -1,4 +1,4 @@
-# Local development database only. Production uses Supabase (DATABASE_URL in Vercel).
+# Local development database only. Production uses Neon (DATABASE_URL set by Vercel).
 services:
   db:
     image: postgres:17-alpine

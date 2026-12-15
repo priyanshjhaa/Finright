@@ -79,7 +79,7 @@ drizzle/             SQL migrations
 ```
 
 - **Next.js 16** (App Router, Turbopack, Cache Components), **TypeScript**, **Tailwind CSS v4**
-- **Postgres** with **Drizzle ORM** (`postgres-js`). Docker locally, Supabase in production
+- **Postgres** with **Drizzle ORM** (`postgres-js`). Docker locally, Neon (via Vercel) in production
 - **Zod** validates every API body and the knowledge base
 - **@dnd-kit** for the board
 - **Vitest** for unit tests
@@ -110,7 +110,7 @@ npm run build
 
 | Variable | Required | Notes |
 | --- | --- | --- |
-| `DATABASE_URL` | yes | Local Docker URL, or the Supabase **transaction pooler** URL (port 6543) in production |
+| `DATABASE_URL` | yes | Local Docker URL, or the pooled production URL (set by the Vercel Neon integration) |
 | `UAN_HASH_SECRET` | yes in production | Long random string. Keep it stable, or existing UAN search and duplicate checks stop matching |
 | `LLM_PROVIDER` | no | `groq` (default) or `openai` |
 | `LLM_API_KEY` | no | Leave empty for rules-only mode |
@@ -118,17 +118,17 @@ npm run build
 
 Without a database the decoder still works; case screens show a clear "database unavailable" message.
 
-## Deploy (Vercel + Supabase)
+## Deploy (Vercel + Neon)
 
-1. Create a Supabase project. Copy the **transaction pooler** connection string.
-2. From your machine, run the migration and seed against it:
-   ```bash
-   DATABASE_URL="<supabase url>" npx drizzle-kit migrate
-   DATABASE_URL="<supabase url>" UAN_HASH_SECRET="<secret>" npx tsx scripts/seed.ts
-   ```
-   Use the **same** `UAN_HASH_SECRET` you will set in Vercel.
-3. Import the GitHub repo in Vercel. Add `DATABASE_URL`, `UAN_HASH_SECRET` and, optionally, the `LLM_*` variables. Deploy.
-4. Open `/api/health`. It should show `"database": "ok"`.
+The Vercel build runs `scripts/prepare-db.ts` before `next build`. It applies migrations and seeds the fake demo cases (a no-op once cases exist). With no database connected it skips, so the first deploy still succeeds.
+
+1. In Vercel, **Add New → Project**, import this GitHub repo and deploy.
+2. In the project, **Storage → Create Database → Neon**, and connect it to all environments. This sets `DATABASE_URL`.
+3. **Settings → Environment Variables**: add `UAN_HASH_SECRET` (for example the output of `openssl rand -hex 32`) and, optionally, the `LLM_*` variables.
+4. **Deployments → Redeploy**. The build log shows "Migrations applied" and "Seeded 4 experts and 18 cases".
+5. Open `/api/health`. It should show `"database": "ok"`.
+
+Any Postgres works (Supabase too): set `DATABASE_URL` to its pooled connection string, and `DATABASE_URL_UNPOOLED` to a direct one for migrations if available.
 
 ## Limitations
 

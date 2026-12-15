@@ -4,7 +4,7 @@ import * as schema from "./schema";
 
 /**
  * One pool per server instance (and per dev HMR cycle). `prepare: false` keeps it compatible
- * with Supabase's transaction pooler (pgbouncer) on Vercel.
+ * with pooled connections (Neon, pgbouncer) on Vercel.
  */
 const g = globalThis as unknown as { __r2rSql?: ReturnType<typeof postgres> };
 
