@@ -51,7 +51,7 @@ export function useActingAs() {
 
 export function ActingAsPicker() {
   const { experts, actorId, setActorId, status } = useActingAs();
-  if (status === "loading") return <span className="h-8 w-36 rounded-md bg-slate-100 animate-pulse" aria-label="Loading experts" />;
+  if (status === "loading") return <span className="h-8 w-36 rounded-full bg-slate-100 animate-pulse" aria-label="Loading experts" />;
   if (status === "error" || !experts.length)
     return <span className="text-xs text-rose-700" title="Case database unavailable">Experts unavailable</span>;
   return (
@@ -60,7 +60,7 @@ export function ActingAsPicker() {
       <select
         value={actorId ?? ""}
         onChange={(e) => setActorId(e.target.value)}
-        className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        className="rounded-full border border-slate-200 bg-white/80 px-3 py-1.5 text-sm text-slate-800 focus:outline-none focus:ring-4 focus:ring-indigo-100"
         aria-label="Acting as expert"
       >
         {experts.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}

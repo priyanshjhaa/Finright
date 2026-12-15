@@ -43,7 +43,7 @@ export function KbBrowser({
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search reasons, remark text, Hindi keywords…"
           aria-label="Search knowledge base"
-          className="w-full sm:max-w-sm rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="w-full sm:max-w-sm rounded-full border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200"
         />
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter">
           {filters.map((f) => (

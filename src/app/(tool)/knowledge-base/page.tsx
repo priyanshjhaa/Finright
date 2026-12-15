@@ -4,7 +4,7 @@ import { kb, kbStats } from "@/lib/kb";
 import { KbBrowser } from "@/components/kb/KbBrowser";
 import { KbBrowserWithQuery } from "@/components/kb/KbBrowserWithQuery";
 
-export const metadata: Metadata = { title: "Knowledge base · Rejection to Resolution" };
+export const metadata: Metadata = { title: "Knowledge base" };
 
 const typeLabel: Record<string, string> = {
   epfo_circular: "EPFO circular",
@@ -35,7 +35,7 @@ export default function KnowledgeBasePage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">EPFO rejection knowledge base</h1>
+        <h1 className="font-serif text-3xl tracking-tight text-ink sm:text-4xl">EPFO rejection knowledge base</h1>
         <p className="mt-1 text-sm text-slate-600 max-w-3xl">
           Every reason the classifier can return, with fix steps, documents, who must act, and the sources behind each step.
           Fix steps always come from here. The AI never writes them. Version {kb.version}, last reviewed {kb.lastReviewed}.
@@ -46,7 +46,7 @@ export default function KnowledgeBasePage() {
         {stats.map((st) => (
           <div key={st.label} className="rounded-xl border border-slate-200 bg-white p-4">
             <dt className="text-xs text-slate-500">{st.label}</dt>
-            <dd className={`mt-1 text-2xl font-semibold ${st.tone ?? "text-slate-900"}`}>{st.value}</dd>
+            <dd className={`mt-1 font-serif text-3xl tracking-tight ${st.tone ?? "text-slate-900"}`}>{st.value}</dd>
           </div>
         ))}
       </dl>

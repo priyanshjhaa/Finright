@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const NAV = [
-  { href: "/", label: "Analyse", match: (p: string) => p === "/" },
+  { href: "/analyse", label: "Decode", match: (p: string) => p.startsWith("/analyse") },
   { href: "/cases", label: "Cases", match: (p: string) => p === "/cases" || /^\/cases\/[0-9a-f-]{36}/.test(p) },
   { href: "/cases/board", label: "Board", match: (p: string) => p.startsWith("/cases/board") },
   { href: "/dashboard", label: "Dashboard", match: (p: string) => p.startsWith("/dashboard") },
@@ -14,7 +14,7 @@ const NAV = [
 export function NavLinks() {
   const path = usePathname();
   return (
-    <nav className="flex gap-1 overflow-x-auto text-sm -mx-1 px-1" aria-label="Main">
+    <nav className="-mx-1 flex gap-1 overflow-x-auto px-1 text-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Console">
       {NAV.map((n) => {
         const active = n.match(path);
         return (
@@ -22,7 +22,9 @@ export function NavLinks() {
             key={n.href}
             href={n.href}
             aria-current={active ? "page" : undefined}
-            className={`whitespace-nowrap rounded-md px-2.5 py-1.5 ${active ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}
+            className={`whitespace-nowrap rounded-full px-3.5 py-1.5 transition-colors ${
+              active ? "bg-white text-ink shadow-[0_1px_2px_rgba(23,25,31,0.08)]" : "text-muted hover:text-ink"
+            }`}
           >
             {n.label}
           </Link>

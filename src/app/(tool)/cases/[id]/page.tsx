@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { CaseDetailView } from "@/components/cases/CaseDetailView";
 import { kb } from "@/lib/kb";
 
-export const metadata: Metadata = { title: "Case · Rejection to Resolution" };
+export const metadata: Metadata = { title: "Case" };
 
 async function Detail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

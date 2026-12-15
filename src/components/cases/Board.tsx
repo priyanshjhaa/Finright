@@ -87,7 +87,7 @@ export function Board({ reasons }: { reasons: Pick<Reason, "id" | "displayName">
       <CaseFilters reasons={reasons} showStage={false} />
       <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
         <div className="-mx-4 px-4 overflow-x-auto pb-4">
-          <div className="grid grid-flow-col auto-cols-[minmax(250px,1fr)] gap-3 min-w-max lg:min-w-0">
+          <div className="grid grid-flow-col auto-cols-[minmax(220px,1fr)] gap-3 xl:auto-cols-[minmax(185px,1fr)] xl:gap-2.5 min-w-max lg:min-w-0">
             {BOARD_ORDER.map((stage) => {
               const col = cases?.filter((c) => c.stage === stage) ?? [];
               const state = !dragging ? "idle" : dragging.stage === stage ? "source" : allowedNext(dragging.stage).includes(stage) ? "valid" : "invalid";
@@ -133,13 +133,16 @@ export function Board({ reasons }: { reasons: Pick<Reason, "id" | "displayName">
 function Column({ stage, count, state, children }: { stage: Stage; count: number | null; state: "idle" | "source" | "valid" | "invalid"; children: React.ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage });
   const ring =
-    state === "valid" ? (isOver ? "ring-2 ring-emerald-500 bg-emerald-50/60" : "ring-2 ring-emerald-300/70 ring-dashed")
+    state === "valid" ? (isOver ? "ring-2 ring-indigo-300 bg-indigo-50/60" : "ring-2 ring-indigo-200")
     : state === "invalid" ? "opacity-40"
     : "";
   return (
-    <section ref={setNodeRef} aria-label={STAGE_LABEL[stage]} className={`flex flex-col rounded-xl border border-slate-200 border-t-4 ${STAGE_STYLE[stage].col} bg-slate-100/70 p-2 transition ${ring}`}>
-      <header className="flex items-center justify-between px-1.5 py-1.5">
-        <h2 className="text-sm font-semibold text-slate-800">{STAGE_LABEL[stage]}</h2>
+    <section ref={setNodeRef} aria-label={STAGE_LABEL[stage]} className={`flex flex-col rounded-2xl bg-white/45 p-2 backdrop-blur-sm transition ${ring}`}>
+      <header className="flex items-center justify-between px-1.5 py-2">
+        <h2 className="flex items-center gap-2 text-sm font-medium text-slate-800">
+          <span aria-hidden className={`h-2 w-2 rounded-full ${STAGE_STYLE[stage].dot}`} />
+          {STAGE_LABEL[stage]}
+        </h2>
         <span className="rounded-full bg-white px-2 text-xs text-slate-600">{count ?? "…"}</span>
       </header>
       <div className="flex flex-col gap-2 min-h-24">{children}</div>
