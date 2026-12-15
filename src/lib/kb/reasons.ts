@@ -12,6 +12,12 @@ const expert = (text: string, actor: Actor, sourceIds: string[] = [], note?: str
 });
 
 const VERIFIED_ON = "2026-12-15";
+/** Shared "something doesn't match / is wrong" terms for proximity pairs (English, Hindi, Hinglish). */
+const WRONG = [
+  "mismatch", "not match", "not matching", "not matched", "differs", "incorrect", "wrong",
+  "galat", "match nahi", "मेल नहीं", "गलत", "अलग", "अंतर", "सही नहीं",
+];
+
 const EST = (text: string) => ({ text, isEstimate: true as const });
 
 export const reasons: Reason[] = [
@@ -33,6 +39,7 @@ export const reasons: Reason[] = [
       ],
       keywords: ["name", "spelling", "surname", "initials", "mismatch"],
       hindi: ["नाम मेल नहीं", "नाम में अंतर", "नाम गलत", "naam mismatch", "naam match nahi", "naam galat"],
+      near: [{ subject: ["name", "naam", "नाम"], problem: WRONG, unless: ["father", "pita", "पिता", "pan", "पैन", "nominee"] }],
     },
     observedRemarks: [],
     whoActs: ["member", "employer", "epfo"],
@@ -103,6 +110,7 @@ export const reasons: Reason[] = [
       ],
       keywords: ["dob", "date of birth", "birth date", "age", "जन्म तिथि", "janam tithi"],
       hindi: ["जन्म तिथि मेल नहीं", "जन्मतिथि मेल नहीं", "जन्म तिथि गलत", "janam tithi galat", "dob galat", "dob match nahi"],
+      near: [{ subject: ["dob", "date of birth", "birth date", "janm tithi", "janam tithi", "जन्म तिथि", "जन्मतिथि"], problem: WRONG }],
     },
     observedRemarks: [],
     whoActs: ["member", "employer", "epfo"],
@@ -168,6 +176,7 @@ export const reasons: Reason[] = [
       ],
       keywords: ["aadhaar", "aadhar", "adhaar", "uidai", "seed", "seeding", "e-kyc", "ekyc"],
       hindi: ["आधार लिंक नहीं", "आधार नहीं जुड़ा", "aadhar link nahi", "aadhaar link nahi", "aadhar seed nahi"],
+      near: [{ subject: ["aadhaar", "आधार"], problem: ["not linked", "not seeded", "not verified", "link nahi", "seed nahi", "लिंक नहीं", "नहीं जुड़ा", "जुड़ा नहीं"] }],
     },
     observedRemarks: [
       { text: "Aadhaar is not available against UAN, Kindly seed Aadhaar through employer", sourceId: "S_NIDHISETU_ERRORS" },
@@ -226,6 +235,7 @@ export const reasons: Reason[] = [
       ],
       keywords: ["bank", "ifsc", "account", "a/c", "neft", "branch", "merged", "closed", "joint account", "बैंक"],
       hindi: ["बैंक खाता गलत", "बैंक विवरण गलत", "bank khata galat", "ifsc galat", "account number galat", "bank details galat"],
+      near: [{ subject: ["bank", "ifsc", "account number", "बैंक", "खाता संख्या"], problem: [...WRONG, "invalid", "not valid", "अमान्य"] }],
     },
     observedRemarks: [
       {
@@ -343,6 +353,7 @@ export const reasons: Reason[] = [
       ],
       keywords: ["date of exit", "doe", "exit date", "date of leaving", "dol", "last working", "निकास तिथि"],
       hindi: ["निकास तिथि अपडेट नहीं", "exit date update nahi", "exit date nahi", "doe nahi"],
+      near: [{ subject: ["date of exit", "exit date", "doe", "exit", "छोड़ने की तारीख", "छोड़ने की तिथि", "निकास तिथि"], problem: ["not available", "missing", "not updated", "not marked", "not entered", "nahi", "नहीं"] }],
     },
     observedRemarks: [
       {
@@ -490,6 +501,7 @@ export const reasons: Reason[] = [
       ],
       keywords: ["uan", "activate", "activation", "umang", "face authentication", "login", "password", "यूएएन"],
       hindi: ["यूएएन सक्रिय नहीं", "uan activate nahi", "uan chalu nahi", "uan active nahi"],
+      near: [{ subject: ["uan", "यूएएन"], problem: ["not activated", "not active", "activate nahi", "सक्रिय नहीं"] }],
     },
     observedRemarks: [{ text: "Error! UAN password not available.", sourceId: "S_NIDHISETU_ERRORS" }],
     whoActs: ["member"],
@@ -541,6 +553,7 @@ export const reasons: Reason[] = [
       ],
       keywords: ["cheque", "check leaf", "passbook", "signature", "attested", "blurred", "unreadable", "image", "चेक", "हस्ताक्षर"],
       hindi: ["चेक साफ नहीं", "हस्ताक्षर मेल नहीं", "cheque saaf nahi", "signature match nahi", "sign galat"],
+      near: [{ subject: ["cheque", "signature", "passbook", "चेक", "हस्ताक्षर"], problem: ["not clear", "unclear", "blurred", "blurry", "illegible", "not legible", "not visible", "clear nahi", "saaf nahi", "साफ नहीं", "धुंधला"] }],
     },
     observedRemarks: [
       { text: "MEMBER NAME NOT PRINTED ON CANCELLED CHEQUE", sourceId: "S_NIDHISETU_ERRORS" },
@@ -664,7 +677,7 @@ export const reasons: Reason[] = [
         "previous claim pending",
       ],
       keywords: ["settled", "duplicate", "pending claim", "already", "previous claim"],
-      hindi: ["पहले से निपटान", "already settle ho chuka", "claim pehle se", "duplicate claim hai"],
+      hindi: ["पहले से निपटान", "already settle ho chuka", "claim pehle se", "duplicate claim hai", "pehle hi settle", "पहले ही निपटा"],
     },
     observedRemarks: [{ text: "CLAIM ALREADY SETTLED", sourceId: "S_NIDHISETU_ERRORS" }],
     whoActs: ["member", "epfo"],
@@ -779,6 +792,7 @@ export const reasons: Reason[] = [
       strongPhrases: ["fathers name differs", "father's name differs", "father name mismatch", "father's name mismatch", "father name differs"],
       keywords: ["father", "father's", "fathers", "parent", "पिता का नाम", "pita ka naam"],
       hindi: ["पिता का नाम अलग", "पिता का नाम गलत", "pita ka naam galat", "father ka naam galat"],
+      near: [{ subject: ["father", "pita", "पिता"], problem: WRONG }],
     },
     observedRemarks: [{ text: "FATHERs NAME DIFFERS", sourceId: "S_NIDHISETU_ERRORS" }],
     whoActs: ["member", "employer"],
@@ -816,6 +830,7 @@ export const reasons: Reason[] = [
       ],
       keywords: ["income tax", "pan", "itd", "पैन"],
       hindi: ["पैन नाम मेल नहीं", "pan naam galat", "pan name match nahi"],
+      near: [{ subject: ["pan", "पैन"], problem: WRONG }],
     },
     observedRemarks: [
       { text: "Name against UAN does not match with the NAME in Income Tax Department", sourceId: "S_NIDHISETU_ERRORS" },

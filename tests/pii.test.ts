@@ -36,3 +36,14 @@ describe("maskPii", () => {
     expect(maskKeepLast("1234-5678-9012")).toBe("XXXX-XXXX-9012");
   });
 });
+
+describe("maskPii nearest label", () => {
+  it("an account number right after an Aadhaar is labelled as a bank account", () => {
+    const r = maskPii("Aadhaar 2345 6789 0123 A/c 123456789012");
+    expect(r.text).toBe("Aadhaar XXXX XXXX 0123 A/c XXXXXXXX9012");
+    expect(r.found).toEqual({ aadhaar: 1, bank_account: 1 });
+  });
+  it("UAN after an account label is still a UAN", () => {
+    expect(maskPii("bank a/c holder UAN 100987654321").found).toEqual({ uan: 1 });
+  });
+});

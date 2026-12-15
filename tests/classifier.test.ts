@@ -280,3 +280,42 @@ describe("all demo samples behave as intended", () => {
     it(s.id, async () => expect((await classify(s.text, rulesOnly)).status).toBe(expected[s.id]));
   }
 });
+
+describe("proximity pairs (words in between, Hindi and Hinglish)", () => {
+  const cases: [string, string][] = [
+    ["naam aadhar se match nahi kar raha", "NAME_MISMATCH"],
+    ["आधार में नाम सदस्य रिकॉर्ड से मेल नहीं खाता", "NAME_MISMATCH"],
+    ["Name as per Aadhaar does not match with member records", "NAME_MISMATCH"],
+    ["date of birth not matching", "DOB_MISMATCH"],
+    ["आधार UAN से लिंक नहीं है", "AADHAAR_NOT_SEEDED"],
+    ["बैंक खाता संख्या गलत है", "BANK_DETAILS_MISMATCH"],
+    ["bank details not matching", "BANK_DETAILS_MISMATCH"],
+    ["नौकरी छोड़ने की तारीख नहीं है", "DATE_OF_EXIT_MISSING"],
+    ["cheque clear nahi hai", "CHEQUE_OR_SIGNATURE_UNCLEAR"],
+    ["चेक की फोटो साफ नहीं है", "CHEQUE_OR_SIGNATURE_UNCLEAR"],
+    ["claim pehle hi settle ho chuka hai", "CLAIM_ALREADY_SETTLED"],
+    ["दावा पहले ही निपटाया जा चुका है", "CLAIM_ALREADY_SETTLED"],
+  ];
+  it.each(cases)("%s -> %s", async (text, id) => {
+    const r = await classify(text, rulesOnly);
+    expect(r.status).toBe("identified");
+    expect(ids(r)).toEqual([id]);
+  });
+
+  it("a pair alone never reaches high confidence", async () => {
+    const r = await classify("Name as per Aadhaar does not match with member records, kindly check name spelling surname initials", rulesOnly);
+    expect(r.reasons[0]).toMatchObject({ id: "NAME_MISMATCH", confidence: "medium" });
+  });
+  it("'मेल नहीं खाता' (doesn't match) is not read as 'खाता' (bank account)", async () => {
+    const r = await classify("जन्म तिथि मेल नहीं खाती, नाम मेल नहीं खाता", rulesOnly);
+    expect(ids(r)).not.toContain("BANK_DETAILS_MISMATCH");
+  });
+  it("father's or PAN name problems are not reported as a plain name mismatch", async () => {
+    expect(ids(await classify("pita ka naam aadhar se match nahi", rulesOnly))).toEqual(["FATHER_NAME_MISMATCH"]);
+    expect(ids(await classify("name in PAN does not match", rulesOnly))).toEqual(["PAN_NAME_MISMATCH"]);
+  });
+  it("subject and problem too far apart do not pair", async () => {
+    const r = await classify("Member name is Ravi and he joined in 2019 and left in 2023; the form was wrong", rulesOnly);
+    expect(ids(r)).not.toContain("NAME_MISMATCH");
+  });
+});

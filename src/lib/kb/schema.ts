@@ -69,6 +69,14 @@ export const Reason = z.object({
     keywords: z.array(z.string().min(2)),
     /** Hindi (Devanagari) and Hinglish variants. */
     hindi: z.array(z.string()),
+    /**
+     * Proximity pairs: a subject term within a few words of a problem term, in either order
+     * ("naam aadhar se match nahi", "बैंक खाता संख्या गलत"). A hit => medium confidence at most.
+     * `unless` terms near the hit veto it (e.g. "father" for a plain name mismatch).
+     */
+    near: z
+      .array(z.object({ subject: z.array(z.string().min(2)), problem: z.array(z.string().min(2)), unless: z.array(z.string()).optional() }))
+      .optional(),
   }),
   /** Verbatim EPFO remarks we have actually seen quoted in sources (subset of strongPhrases, with source). */
   observedRemarks: z.array(z.object({ text: z.string(), sourceId: z.string() })),

@@ -47,7 +47,17 @@ export function maskPii(input: string): MaskResult {
   // 12-digit numbers: Aadhaar (often 4-4-4) or UAN. Decide by nearby label.
   text = text.replace(/(?<![\dX])\d{4}[ -]?\d{4}[ -]?\d{4}(?![\dX])/g, (m, offset: number, whole: string) => {
     const ctx = contextBefore(whole, offset);
-    const type: PiiType = /uan/.test(ctx) ? "uan" : /aa?dh?aa?r|आधार/.test(ctx) ? "aadhaar" : "id_12_digit";
+    // The label closest to the number wins ("Aadhaar 2345 6789 0123 A/c 123456789012" -> the second is a bank account).
+    const labels: [PiiType, RegExp][] = [
+      ["uan", /uan/g],
+      ["aadhaar", /aa?dh?aa?r|आधार/g],
+      ["bank_account", /a\/c|\bac(?:c|ct)?\b|account|khata|खाता|bank/g],
+    ];
+    let type: PiiType = "id_12_digit";
+    let best = -1;
+    for (const [t, re] of labels) {
+      for (const m of ctx.matchAll(re)) if (m.index! > best) { best = m.index!; type = t; }
+    }
     bump(type);
     return maskKeepLast(m);
   });

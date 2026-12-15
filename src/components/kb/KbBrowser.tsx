@@ -165,6 +165,14 @@ export function KbBrowser({
                         <PhraseList label="Strong" items={r.matchers.strongPhrases} />
                         <PhraseList label="Keywords" items={r.matchers.keywords} />
                         <PhraseList label="Hindi / Hinglish" items={r.matchers.hindi} />
+                        {r.matchers.near?.map((n, i) => (
+                          <div key={i}>
+                            <p className="text-slate-500 mb-1">Nearby words (medium confidence at most)</p>
+                            <p className="text-slate-700">
+                              {n.subject.join(" / ")} <span className="text-slate-400">within a few words of</span> {n.problem.join(" / ")}
+                            </p>
+                          </div>
+                        ))}
                       </div>
                     </details>
                     <p className="text-xs text-slate-500">

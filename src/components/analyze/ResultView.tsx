@@ -103,12 +103,17 @@ function StatusHeader({ result }: { result: ClassifyResult }) {
   if (result.status === "identified") {
     const n = result.reasons.length;
     const anyAi = result.reasons.some((r) => r.source === "ai");
+    const allHigh = result.reasons.every((r) => r.confidence === "high");
     return (
       <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="font-serif text-xl text-emerald-900">{n} likely reason{n > 1 ? "s" : ""} identified</p>
           <p className="text-sm text-emerald-800">
-            {anyAi ? "Includes AI-assisted matches. Verify the evidence before acting." : "Matched against known EPFO remark wording."}
+            {anyAi
+              ? "Includes AI-assisted matches. Verify the evidence before acting."
+              : allHigh
+                ? "Matched against known EPFO remark wording."
+                : "Matched from looser wording, not an exact EPFO remark. Check the evidence before acting."}
           </p>
         </div>
         <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200">{method}</span>

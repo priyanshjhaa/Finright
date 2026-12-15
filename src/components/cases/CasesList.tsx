@@ -24,7 +24,7 @@ export function CasesList({ reasons }: { reasons: Pick<Reason, "id" | "displayNa
         <SkeletonRows rows={6} />
       ) : cases.length === 0 ? (
         <EmptyState title={qs ? "No cases match these filters" : "No cases yet"}>
-          {qs ? "Try clearing a filter." : <>Analyse a rejection, then use <strong>Create case</strong>.</>}
+          {qs ? "Try clearing a filter." : <>Decode a rejection, then use <strong>Create case</strong>.</>}
         </EmptyState>
       ) : (
         <div className={`transition-opacity ${loading ? "opacity-60" : ""}`}>

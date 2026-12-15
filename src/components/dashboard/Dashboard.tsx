@@ -30,7 +30,7 @@ export function Dashboard({ reasons }: { reasons: Pick<Reason, "id" | "displayNa
   if (error) return <ErrorState message={error} onRetry={() => { setError(null); setTick((t) => t + 1); }} />;
   if (!data) return <DashboardSkeleton />;
   if (data.totals.total === 0)
-    return <EmptyState title="No cases yet">Create a case from the Analyse screen and it will show up here.</EmptyState>;
+    return <EmptyState title="No cases yet">Decode a rejection and save it as a case, and it will show up here.</EmptyState>;
 
   const name = (id: string) => reasons.find((r) => r.id === id)?.displayName ?? id;
   const t = data.totals;
