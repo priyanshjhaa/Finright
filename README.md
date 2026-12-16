@@ -144,12 +144,10 @@ Without a database the decoder still works; case screens show a clear "database 
 The Vercel build runs `scripts/prepare-db.ts` before `next build`. It applies migrations and seeds the fake demo cases (a no-op once cases exist). With no database connected it skips, so the first deploy still succeeds.
 
 1. In Vercel, **Add New → Project**, import this GitHub repo and deploy.
-2. In the project, **Storage → Create Database → Neon**, pick the region **AWS Asia Pacific (Singapore), `aws-ap-southeast-1`**, and connect it to all environments. This sets `DATABASE_URL`.
+2. In the project, **Storage → Create Database → Neon**, and connect it to all environments. This sets `DATABASE_URL`.
 3. **Settings → Environment Variables**: add `UAN_HASH_SECRET` (for example the output of `openssl rand -hex 32`) and, optionally, the `LLM_*` variables.
 4. **Deployments → Redeploy**. The build log shows "Migrations applied" and "Seeded 4 experts and 18 cases".
-5. Open `/api/health`. It should show `"database": "ok"`, `"region": "sin1"` and a `dbRoundTripMs` of a few milliseconds.
-
-**Region.** `vercel.json` runs the server functions in Singapore (`sin1`): Neon has no Mumbai region, and Singapore is its closest to India. Keep the database in the same place: every page makes several queries, and each one pays the distance between server and database. If `dbRoundTripMs` shows 100 ms or more, the two are in different regions.
+5. Open `/api/health`. It should show `"database": "ok"`.
 
 Any Postgres works (Supabase too): set `DATABASE_URL` to its pooled connection string, and `DATABASE_URL_UNPOOLED` to a direct one for migrations if available.
 
