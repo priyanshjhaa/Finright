@@ -24,6 +24,7 @@ It ships inside a redesigned Finright marketing site. Everything outside the exp
 | Board | `/cases/board` | Drag cases between stages. Only valid next stages light up. |
 | Case | `/cases/[id]` | Move the case, assign an expert, write notes, read the full history. |
 | Dashboard | `/dashboard` | Open cases, stuck cases, top reasons, stage spread. |
+| Feedback | `/feedback` | Experts' answers to **"Was this right?"**: decoder accuracy, the reasons it names wrongly or misses, and each correction side by side. |
 | Knowledge base | `/knowledge-base` | All 16 reasons with fix steps, documents, matching phrases and sources. |
 | Home | `/` | Marketing mockup with a **live** mini decoder that calls the real classifier. |
 
@@ -47,6 +48,10 @@ Rules first, AI only as a fallback, and the AI is never trusted blindly.
 5. **Result**: `identified`, `needs_review` (only weak or vague hints), `no_reason_found`, or `invalid_input` (empty, too short, over 10,000 characters).
 
 **Prompt injection** ("ignore previous instructions…", fake `</rejection_text>` tags, "SYSTEM:" lines, our own reason IDs typed into the text) is flagged in the UI. Those parts are left out before matching: the rules and the AI only see the rest of the text, and AI evidence must come from it. The expert still sees the full pasted text.
+
+### Feedback loop (`src/lib/feedback`)
+
+Under every result, experts answer **"Was this right?"** (or, when the decoder isn't sure, **"Do you know the right reason?"**) and pick the correct reasons. The remark is saved exactly as shown, cleaned and PII-masked (the server masks it again), with the decoder's answer and the expert's. Each answer is graded *right*, *partly right*, *wrong* or *missed*; answering again updates it. Corrections are the raw material for new matching phrases, and the best source of real EPFO wording.
 
 ### Knowledge base (`src/lib/kb`)
 
@@ -76,7 +81,7 @@ src/
     cases/           repo (DB access), stages, pii (hash/mask)
     db/              Drizzle schema + client
 scripts/seed.ts      18 fake cases across all stages
-tests/               classifier, pii, stages, kb (Vitest)
+tests/               classifier, pii, stages, kb, feedback (Vitest)
 drizzle/             SQL migrations
 ```
 
@@ -103,7 +108,7 @@ npm run dev                    # http://localhost:3000
 Open `/analyse` for the expert console.
 
 ```bash
-npm test          # 131 unit tests
+npm test          # 140 unit tests
 npm run lint
 npm run build
 ```
@@ -141,10 +146,10 @@ The live demo is public, so it guards itself:
 - **Rate limits** (`src/lib/ratelimit.ts`), counted in Postgres so they hold across serverless instances, per visitor (a keyed hash of the IP, never the raw IP):
   - decoder: 30 requests a minute
   - AI fallback: 20 calls an hour per visitor and 500 a day site-wide, to protect the LLM quota. Over the limit, decoding continues rules-only with a note.
-  - case creates, edits and moves: 40 per 10 minutes
+  - case creates, edits, moves and feedback answers: 40 per 10 minutes
   
   Over a limit, the API answers 429 with a "please wait" message and `Retry-After`. If the database is unreachable, limits fail open so decoding keeps working.
-- **Nightly reset** (`/api/cron/reset-demo`, scheduled in `vercel.json` for about 02:00 IST). It restores the 18 seeded cases in one transaction and prunes old rate-limit counters. It only runs when `DEMO_MODE=true` and the request carries `CRON_SECRET`. Otherwise it returns 404 or 401.
+- **Nightly reset** (`/api/cron/reset-demo`, scheduled in `vercel.json` for about 02:00 IST). It restores the 18 seeded cases and 6 sample feedback answers in one transaction and prunes old rate-limit counters. It only runs when `DEMO_MODE=true` and the request carries `CRON_SECRET`. Otherwise it returns 404 or 401.
 
 ## Limitations
 

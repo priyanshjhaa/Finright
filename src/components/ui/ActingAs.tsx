@@ -56,7 +56,7 @@ export function ActingAsPicker() {
     return <span className="text-xs text-rose-700" title="Case database unavailable">Experts unavailable</span>;
   return (
     <label className="flex items-center gap-2 text-xs text-slate-500">
-      <span className="hidden sm:inline">Acting as</span>
+      <span className="hidden sm:inline lg:hidden xl:inline">Acting as</span>
       <select
         value={actorId ?? ""}
         onChange={(e) => setActorId(e.target.value)}

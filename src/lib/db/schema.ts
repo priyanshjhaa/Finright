@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
-  index, integer, jsonb, pgEnum, pgTable, primaryKey, serial, text, timestamp, uuid,
+  index, integer, jsonb, pgEnum, pgTable, primaryKey, serial, text, timestamp, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
 import { CLAIM_TYPES, STAGES } from "@/lib/cases/stages";
 
@@ -85,4 +85,33 @@ export const rateLimits = pgTable(
     count: integer("count").notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.key, t.windowStart] }), index("rate_limits_window_idx").on(t.windowStart)],
+);
+
+/**
+ * Expert verdicts on decoder results ("Was this right?"). The remark is stored cleaned and PII-masked,
+ * exactly as the decoder showed it. One row per expert per remark; answering again updates it.
+ */
+export const classificationFeedback = pgTable(
+  "classification_feedback",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    textHash: text("text_hash").notNull(),
+    remarkText: text("remark_text").notNull(),
+    /** Decoder output at the time: status, method and the reasons it reported. */
+    predictedStatus: text("predicted_status").notNull(),
+    method: text("method").notNull(),
+    predicted: jsonb("predicted").$type<{ id: string; confidence: string; source: string }[]>().notNull(),
+    /** What the expert says is right. Empty = not a known reason. */
+    correctReasonIds: jsonb("correct_reason_ids").$type<string[]>().notNull(),
+    /** Derived on save: correct | partly | wrong | missed. */
+    verdict: text("verdict").notNull(),
+    note: text("note").notNull().default(""),
+    actorId: text("actor_id").references(() => experts.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("feedback_text_actor_uq").on(t.textHash, t.actorId),
+    index("feedback_created_idx").on(t.createdAt),
+  ],
 );

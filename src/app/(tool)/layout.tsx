@@ -13,7 +13,7 @@ export default function ToolLayout({ children }: { children: React.ReactNode }) 
           <Container className="max-w-7xl! flex flex-wrap items-center gap-x-6 gap-y-3 py-3 lg:h-16 lg:py-0">
             <Link href="/" aria-label="Finright home" className="flex shrink-0 items-baseline gap-2.5">
               <Wordmark />
-              <span className="text-xs uppercase tracking-[0.14em] text-muted">Expert console</span>
+              <span className="text-xs uppercase tracking-[0.14em] text-muted lg:hidden xl:inline">Expert console</span>
             </Link>
             <div className="order-3 w-full min-w-0 lg:order-none lg:w-auto lg:flex-1">
               <Suspense fallback={<div className="h-9" />}>

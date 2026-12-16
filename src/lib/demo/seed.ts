@@ -7,8 +7,9 @@ import { classify } from "@/lib/classifier";
 import { hashRejection, hashUan, maskName, maskUan } from "@/lib/cases/pii";
 import { checkTransition, type ClaimType, type Stage } from "@/lib/cases/stages";
 import { db, schema } from "@/lib/db/client";
+import { verdictOf } from "@/lib/feedback/verdict";
 
-const { experts, cases, caseReasons, caseEvents } = schema;
+const { experts, cases, caseReasons, caseEvents, classificationFeedback } = schema;
 
 const EXPERTS = [
   { id: "exp_ananya", name: "Ananya Rao", initials: "AR" },
@@ -85,12 +86,26 @@ const C: SeedCase[] = [
     text: "Bank account mismatch. Account number mismatch with KYC." },
 ];
 
+/** Fake expert answers to "Was this right?", so the feedback page has something to show. */
+const FEEDBACK: { text: string; correct: string[]; by: string; note?: string; daysAgo: number }[] = [
+  { text: "Claim rejected: Member name mismatch with Aadhaar.", correct: ["NAME_MISMATCH"], by: "exp_ananya", daysAgo: 6 },
+  { text: "Rejected - bank account number not matching, kindly update", correct: ["BANK_DETAILS_MISMATCH"], by: "exp_imran", daysAgo: 5 },
+  { text: "Claim rejected. Name and date of birth as per Aadhaar do not match", correct: ["NAME_MISMATCH", "DOB_MISMATCH"], by: "exp_meera", daysAgo: 4,
+    note: "Both fields were wrong; the decoder only caught the DOB." },
+  { text: "Member's previous PF balance was never transferred to the current employer, claim rejected", correct: ["SERVICE_OVERLAP_MULTIPLE_IDS"], by: "exp_rohit", daysAgo: 3,
+    note: "Old member ID not merged. Handle as multiple IDs (Form 13 first)." },
+  { text: "Claim rejected. Cheque leaf uploaded is of a joint account", correct: ["BANK_DETAILS_MISMATCH"], by: "exp_imran", daysAgo: 2,
+    note: "Joint-account cheques are refused; member must use an account in their own name." },
+  { text: "Claim rejected. KYC pending for approval at employer level", correct: ["KYC_INCOMPLETE"], by: "exp_ananya", daysAgo: 1 },
+];
+
 export interface SeedResult {
   seeded: boolean;
   /** Case count found when seeding was skipped. */
   existing?: number;
   experts?: number;
   cases?: number;
+  feedback?: number;
   stages?: Record<string, number>;
 }
 
@@ -103,7 +118,7 @@ export async function seedDemo({ reset = false }: { reset?: boolean } = {}): Pro
   return db().transaction(async (d) => {
     const [{ n }] = await d.select({ n: sql<number>`count(*)::int` }).from(cases);
     if (n > 0 && !reset) return { seeded: false, existing: n };
-    if (reset) await d.execute(sql`truncate ${caseEvents}, ${caseReasons}, ${cases}, ${experts} restart identity cascade`);
+    if (reset) await d.execute(sql`truncate ${classificationFeedback}, ${caseEvents}, ${caseReasons}, ${cases}, ${experts} restart identity cascade`);
 
     await d.insert(experts).values(EXPERTS);
 
@@ -159,7 +174,25 @@ export async function seedDemo({ reset = false }: { reset?: boolean } = {}): Pro
       ]);
     }
 
+    for (const f of FEEDBACK) {
+      const r = await classify(f.text, { llm: null });
+      const at = new Date(Date.now() - f.daysAgo * DAY);
+      await d.insert(classificationFeedback).values({
+        textHash: hashRejection(r.maskedText),
+        remarkText: r.maskedText,
+        predictedStatus: r.status,
+        method: r.method,
+        predicted: r.reasons.map((x) => ({ id: x.id, confidence: x.confidence, source: x.source })),
+        correctReasonIds: f.correct,
+        verdict: verdictOf(r.reasons.map((x) => x.id), f.correct),
+        note: f.note ?? "",
+        actorId: f.by,
+        createdAt: at,
+        updatedAt: at,
+      });
+    }
+
     const stages = await d.select({ stage: cases.stage, n: sql<number>`count(*)::int` }).from(cases).groupBy(cases.stage);
-    return { seeded: true, experts: EXPERTS.length, cases: C.length, stages: Object.fromEntries(stages.map((s) => [s.stage, s.n])) };
+    return { seeded: true, experts: EXPERTS.length, cases: C.length, feedback: FEEDBACK.length, stages: Object.fromEntries(stages.map((s) => [s.stage, s.n])) };
   });
 }

@@ -6,6 +6,7 @@ import type { ClassifyResult, Confidence, DetectedReason } from "@/lib/classifie
 import { PII_LABEL, type PiiType } from "@/lib/pii/mask";
 import type { Actor, Reason } from "@/lib/kb/schema";
 import { ActorChip, StatusBadge, VerificationBadge } from "@/components/kb/badges";
+import { FeedbackBar } from "./FeedbackBar";
 import { CreateCaseForm } from "./CreateCaseForm";
 
 const confStyle: Record<Confidence, string> = {
@@ -86,6 +87,8 @@ export function ResultView({
           </div>
         </div>
       )}
+
+      <FeedbackBar key={`fb:${analysedText}`} result={result} reasons={reasons} />
 
       <CreateCaseForm key={analysedText} rejectionText={analysedText} />
 
