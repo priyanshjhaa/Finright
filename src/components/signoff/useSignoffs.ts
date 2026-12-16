@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
-import { api } from "@/lib/client/api";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
+import { signoffsQuery } from "@/lib/client/queries";
 import type { SignoffOverview } from "@/lib/signoff/types";
 
 type Snapshot =
@@ -9,39 +10,15 @@ type Snapshot =
   | { status: "ready"; data: SignoffOverview }
   | { status: "error"; data: null };
 
-// One shared copy per page, so every step line and the stats tile agree after a change.
-let snap: Snapshot = { status: "loading", data: null };
-let inflight: Promise<void> | null = null;
-const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((l) => l());
-
-export function setSignoffs(data: SignoffOverview) {
-  snap = { status: "ready", data };
-  emit();
-}
-
-function load() {
-  inflight ??= api<SignoffOverview>("/api/signoffs")
-    .then(setSignoffs)
-    .catch(() => {
-      snap = { status: "error", data: null };
-      emit();
-    })
-    .finally(() => {
-      inflight = null;
-    });
-}
-
-const subscribe = (l: () => void) => {
-  listeners.add(l);
-  return () => listeners.delete(l);
-};
-const loadingSnap: Snapshot = { status: "loading", data: null };
-
+/** Sign-off status from the shared cache, so every step line and the stats tile agree. */
 export function useSignoffs(): Snapshot {
-  const s = useSyncExternalStore(subscribe, () => snap, () => loadingSnap);
-  useEffect(() => {
-    if (snap.status !== "ready") load();
-  }, []);
-  return s;
+  const { data, isError } = useQuery(signoffsQuery());
+  if (data) return { status: "ready", data };
+  return isError ? { status: "error", data: null } : { status: "loading", data: null };
+}
+
+/** The API returns the full overview after a change: drop it straight into the cache. */
+export function useSetSignoffs() {
+  const qc = useQueryClient();
+  return useCallback((d: SignoffOverview) => qc.setQueryData(signoffsQuery().queryKey, d), [qc]);
 }

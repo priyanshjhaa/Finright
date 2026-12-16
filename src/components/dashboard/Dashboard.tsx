@@ -1,33 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { api, ApiError } from "@/lib/client/api";
-import { BOARD_ORDER, STAGE_LABEL, type Stage } from "@/lib/cases/stages";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { ApiError } from "@/lib/client/api";
+import { dashboardQuery } from "@/lib/client/queries";
+import { BOARD_ORDER, STAGE_LABEL } from "@/lib/cases/stages";
 import type { Reason } from "@/lib/kb/schema";
 import { STAGE_STYLE } from "@/components/cases/StageBadge";
 import { EmptyState, ErrorState } from "@/components/ui/States";
 
-interface Stats {
-  stageCounts: Record<Stage, number>;
-  topReasons: { reasonId: string; count: number }[];
-  totals: { total: number; open: number; unassigned: number; stale: number; settled30: number };
-}
-
 export function Dashboard({ reasons }: { reasons: Pick<Reason, "id" | "displayName">[] }) {
-  const [data, setData] = useState<Stats | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [tick, setTick] = useState(0);
+  const { data, error, refetch } = useQuery(dashboardQuery());
 
-  useEffect(() => {
-    let live = true;
-    api<Stats>("/api/dashboard")
-      .then((d) => live && (setData(d), setError(null)))
-      .catch((e: ApiError) => live && setError(e.message));
-    return () => { live = false; };
-  }, [tick]);
-
-  if (error) return <ErrorState message={error} onRetry={() => { setError(null); setTick((t) => t + 1); }} />;
+  if (error && !data)
+    return <ErrorState message={error instanceof ApiError ? error.message : "Couldn't load the dashboard."} onRetry={() => refetch()} />;
   if (!data) return <DashboardSkeleton />;
   if (data.totals.total === 0)
     return <EmptyState title="No cases yet">Decode a rejection and save it as a case, and it will show up here.</EmptyState>;

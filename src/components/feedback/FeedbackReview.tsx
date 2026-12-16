@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { EmptyState, ErrorState, relativeTime } from "@/components/ui/States";
-import { api, ApiError } from "@/lib/client/api";
-import type { FeedbackOverview } from "@/lib/feedback/repo";
+import { ApiError } from "@/lib/client/api";
+import { feedbackQuery } from "@/lib/client/queries";
 import { VERDICT_LABEL, type Verdict } from "@/lib/feedback/verdict";
 import type { Reason } from "@/lib/kb/schema";
 
@@ -17,20 +18,11 @@ const VERDICT_STYLE: Record<Verdict, string> = {
 
 export function FeedbackReview({ reasons }: { reasons: Pick<Reason, "id" | "displayName">[] }) {
   const [onlyCorrections, setOnlyCorrections] = useState(true);
-  const [data, setData] = useState<FeedbackOverview | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [tick, setTick] = useState(0);
+  const { data, error, refetch } = useQuery({ ...feedbackQuery(onlyCorrections), placeholderData: keepPreviousData });
   const name = (id: string) => reasons.find((r) => r.id === id)?.displayName ?? id;
 
-  useEffect(() => {
-    let live = true;
-    api<FeedbackOverview>(`/api/feedback?corrections=${onlyCorrections ? 1 : 0}`)
-      .then((d) => live && (setData(d), setError(null)))
-      .catch((e: ApiError) => live && setError(e.message));
-    return () => { live = false; };
-  }, [onlyCorrections, tick]);
-
-  if (error) return <ErrorState message={error} onRetry={() => { setError(null); setTick((t) => t + 1); }} />;
+  if (error && !data)
+    return <ErrorState message={error instanceof ApiError ? error.message : "Couldn't load feedback."} onRetry={() => refetch()} />;
   if (!data) return <div className="h-64 animate-pulse rounded-xl bg-slate-200/70" aria-label="Loading feedback" />;
 
   const t = data.totals;

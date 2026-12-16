@@ -5,8 +5,10 @@ import {
   type DragEndEvent, type DragStartEvent,
 } from "@dnd-kit/core";
 import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, ApiError } from "@/lib/client/api";
+import { applyCaseUpdate, caseQuery } from "@/lib/client/queries";
 import type { CaseDetail, CaseSummary } from "@/lib/cases/repo";
 import { BOARD_ORDER, STAGE_LABEL, allowedNext, checkTransition, requiresNote, type Stage } from "@/lib/cases/stages";
 import type { Reason } from "@/lib/kb/schema";
@@ -28,6 +30,7 @@ export function Board({ reasons }: { reasons: Pick<Reason, "id" | "displayName">
   const { cases, setCases, error, reload } = useCases(boardQs.toString());
   const { actorId, experts } = useActingAs();
   const toast = useToast();
+  const qc = useQueryClient();
   const [dragging, setDragging] = useState<CaseSummary | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
@@ -57,7 +60,7 @@ export function Board({ reasons }: { reasons: Pick<Reason, "id" | "displayName">
         method: "POST",
         json: { to, note: note ?? null, expectedVersion: c.version, actorId },
       });
-      setCases((cs) => cs?.map((x) => (x.id === c.id ? { ...x, stage: updated.stage, version: updated.version, updatedAt: updated.updatedAt } : x)) ?? null);
+      applyCaseUpdate(qc, updated);
       toast(`${c.ref} moved to ${STAGE_LABEL[to]}`, "success");
       setPending(null);
     } catch (e) {
@@ -154,6 +157,7 @@ function Card({ c, reasonNames, expertInitials, onMove, disabled, now }: {
   c: CaseSummary; reasonNames: string[]; expertInitials: string | null; onMove: (to: Stage) => void; disabled: boolean; now: number;
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: c.id });
+  const qc = useQueryClient();
   const style = transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined;
   const days = Math.max(0, Math.floor((now - new Date(c.stageChangedAt).getTime()) / 86_400_000));
   return (
@@ -166,7 +170,7 @@ function Card({ c, reasonNames, expertInitials, onMove, disabled, now }: {
       className={`rounded-lg border border-slate-200 bg-white p-3 shadow-sm cursor-grab active:cursor-grabbing touch-manipulation ${isDragging ? "z-20 shadow-lg ring-2 ring-emerald-400 relative" : ""}`}
     >
       <div className="flex items-center justify-between gap-2">
-        <Link href={`/cases/${c.id}`} className="text-sm font-semibold text-emerald-800 hover:underline" onPointerDown={(e) => e.stopPropagation()}>
+        <Link href={`/cases/${c.id}`} className="text-sm font-semibold text-emerald-800 hover:underline" onPointerDown={(e) => e.stopPropagation()} onMouseEnter={() => qc.prefetchQuery(caseQuery(c.id))}>
           {c.ref}
         </Link>
         {expertInitials ? (

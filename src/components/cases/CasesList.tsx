@@ -1,6 +1,8 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import { caseQuery } from "@/lib/client/queries";
 import { CLAIM_TYPE_LABEL } from "@/lib/cases/stages";
 import type { Reason } from "@/lib/kb/schema";
 import { useActingAs } from "@/components/ui/ActingAs";
@@ -13,6 +15,8 @@ export function CasesList({ reasons }: { reasons: Pick<Reason, "id" | "displayNa
   const { qs } = useCaseQuery();
   const { cases, error, loading, reload } = useCases(qs);
   const { expertName } = useActingAs();
+  const qc = useQueryClient();
+  const warm = (id: string) => () => { qc.prefetchQuery(caseQuery(id)); };
   const rName = (id: string) => reasons.find((r) => r.id === id)?.displayName ?? id;
 
   return (
@@ -46,7 +50,7 @@ export function CasesList({ reasons }: { reasons: Pick<Reason, "id" | "displayNa
                 {cases.map((c) => (
                   <tr key={c.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3">
-                      <Link href={`/cases/${c.id}`} className="font-medium text-emerald-800 hover:underline">{c.ref}</Link>
+                      <Link href={`/cases/${c.id}`} onMouseEnter={warm(c.id)} onFocus={warm(c.id)} className="font-medium text-emerald-800 hover:underline">{c.ref}</Link>
                       <p className="text-xs text-slate-500">{CLAIM_TYPE_LABEL[c.claimType].split(":")[0]}</p>
                     </td>
                     <td className="px-4 py-3">
@@ -72,7 +76,7 @@ export function CasesList({ reasons }: { reasons: Pick<Reason, "id" | "displayNa
           <ul className="md:hidden space-y-2">
             {cases.map((c) => (
               <li key={c.id}>
-                <Link href={`/cases/${c.id}`} className="block rounded-xl border border-slate-200 bg-white p-3 active:bg-slate-50">
+                <Link href={`/cases/${c.id}`} onTouchStart={warm(c.id)} className="block rounded-xl border border-slate-200 bg-white p-3 active:bg-slate-50">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium text-emerald-800">{c.ref}</span>
                     <StageBadge stage={c.stage} />

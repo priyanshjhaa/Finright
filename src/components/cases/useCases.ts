@@ -1,33 +1,34 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError } from "@/lib/client/api";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
+import { ApiError } from "@/lib/client/api";
+import { casesQuery } from "@/lib/client/queries";
 import type { CaseSummary } from "@/lib/cases/repo";
 
-/** Loads cases for a query string. State is only set from async callbacks (no cascading renders). */
+/**
+ * Cases for a filter query string, from the shared cache. A revisit shows the cached list at once
+ * and refreshes in the background; changing filters keeps the old list (dimmed) until the new one arrives.
+ */
 export function useCases(query: string) {
-  const [cases, setCases] = useState<CaseSummary[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loadedQuery, setLoadedQuery] = useState<string | null>(null);
-  const [tick, setTick] = useState(0);
-  const seq = useRef(0);
+  const qc = useQueryClient();
+  const opts = casesQuery(query);
+  const q = useQuery({ ...opts, placeholderData: keepPreviousData });
 
-  useEffect(() => {
-    const id = ++seq.current;
-    api<{ cases: CaseSummary[] }>(`/api/cases${query ? `?${query}` : ""}`)
-      .then(({ cases }) => {
-        if (id !== seq.current) return;
-        setCases(cases);
-        setError(null);
-      })
-      .catch((e) => {
-        if (id === seq.current) setError(e instanceof ApiError ? e.message : "Couldn't load cases.");
-      })
-      .finally(() => {
-        if (id === seq.current) setLoadedQuery(query);
-      });
-  }, [query, tick]);
+  const setCases = useCallback(
+    (next: CaseSummary[] | null | ((cs: CaseSummary[] | null) => CaseSummary[] | null)) =>
+      qc.setQueryData<CaseSummary[]>(opts.queryKey, (cs) => (typeof next === "function" ? next(cs ?? null) : next) ?? undefined),
+    [qc, opts.queryKey],
+  );
+  const { refetch } = q;
+  const reload = useCallback(() => { refetch(); }, [refetch]);
 
-  const reload = useCallback(() => { setError(null); setTick((t) => t + 1); }, []);
-  return { cases, setCases, error, loading: loadedQuery !== query, reload };
+  return {
+    cases: q.data ?? null,
+    setCases,
+    // Only a failed first load is an error; a failed background refresh keeps showing the cached list.
+    error: q.isError && !q.data ? (q.error instanceof ApiError ? q.error.message : "Couldn't load cases.") : null,
+    loading: q.isPlaceholderData,
+    reload,
+  };
 }

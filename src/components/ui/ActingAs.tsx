@@ -1,7 +1,8 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api } from "@/lib/client/api";
+import { useQuery } from "@tanstack/react-query";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { expertsQuery } from "@/lib/client/queries";
 
 export interface Expert { id: string; name: string; initials: string }
 interface Ctx {
@@ -16,23 +17,19 @@ const ActingAsContext = createContext<Ctx | null>(null);
 const KEY = "r2r.actingAs";
 
 export function ActingAsProvider({ children }: { children: ReactNode }) {
-  const [experts, setExperts] = useState<Expert[]>([]);
-  const [actorId, setActor] = useState<string | null>(null);
-  const [status, setStatus] = useState<Ctx["status"]>("loading");
-
-  useEffect(() => {
-    api<{ experts: Expert[] }>("/api/experts")
-      .then(({ experts }) => {
-        setExperts(experts);
-        const saved = localStorage.getItem(KEY);
-        setActor(experts.some((e) => e.id === saved) ? saved : experts[0]?.id ?? null);
-        setStatus("ready");
-      })
-      .catch(() => setStatus("error"));
-  }, []);
+  const q = useQuery(expertsQuery());
+  const experts = useMemo(() => q.data ?? [], [q.data]);
+  const status: Ctx["status"] = q.data ? "ready" : q.isError ? "error" : "loading";
+  // The expert's own pick; null until they choose one this session, then we fall back to the saved one.
+  const [picked, setPicked] = useState<string | null>(null);
+  const actorId = useMemo(() => {
+    if (!experts.length) return null;
+    const want = picked ?? (typeof window !== "undefined" ? localStorage.getItem(KEY) : null);
+    return experts.some((e) => e.id === want) ? want : experts[0].id;
+  }, [experts, picked]);
 
   const setActorId = useCallback((id: string) => {
-    setActor(id);
+    setPicked(id);
     localStorage.setItem(KEY, id);
   }, []);
   const expertName = useCallback(

@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { useActingAs } from "@/components/ui/ActingAs";
@@ -18,6 +19,7 @@ type State =
 /** "Was this right?" Saves the expert's verdict so real remarks become test data and new matching phrases. */
 export function FeedbackBar({ result, reasons }: { result: ClassifyResult; reasons: Reason[] }) {
   const { actorId } = useActingAs();
+  const qc = useQueryClient();
   const predicted = result.reasons.map((r) => r.id);
   const identified = result.status === "identified";
   const [state, setState] = useState<State>({ kind: "ask" });
@@ -41,6 +43,7 @@ export function FeedbackBar({ result, reasons }: { result: ClassifyResult; reaso
           actorId,
         },
       });
+      qc.invalidateQueries({ queryKey: ["feedback"] });
       setState({ kind: "saved", verdict: r.verdict, correct });
     } catch (e) {
       setState({ kind: "error", message: e instanceof ApiError ? e.message : "Couldn't save. Please try again.", back: from });

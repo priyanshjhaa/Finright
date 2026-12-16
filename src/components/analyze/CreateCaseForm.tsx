@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, ApiError } from "@/lib/client/api";
+import { afterCaseCreated } from "@/lib/client/queries";
 import { CLAIM_TYPES, CLAIM_TYPE_LABEL, type ClaimType } from "@/lib/cases/stages";
 import { useActingAs } from "@/components/ui/ActingAs";
 import { useToast } from "@/components/ui/Toast";
@@ -14,6 +16,7 @@ export function CreateCaseForm({ rejectionText }: { rejectionText: string }) {
   const { experts, actorId } = useActingAs();
   const router = useRouter();
   const toast = useToast();
+  const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [uan, setUan] = useState("");
@@ -36,6 +39,7 @@ export function CreateCaseForm({ rejectionText }: { rejectionText: string }) {
         method: "POST",
         json: { memberName: name, uan: uanDigits, claimType, rejectionText, assignedExpertId: assignee || actorId, actorId, confirmDuplicate },
       });
+      afterCaseCreated(qc);
       toast(`${res.ref} created`, "success");
       router.push(`/cases/${res.id}`);
     } catch (e) {

@@ -4,9 +4,11 @@ import { Glow } from "@/components/site/Glow";
 import { Container, Wordmark } from "@/components/site/ui";
 import { ActingAsPicker, ActingAsProvider } from "@/components/ui/ActingAs";
 import { NavLinks } from "@/components/ui/NavLinks";
+import { QueryProvider } from "@/components/ui/QueryProvider";
 
 export default function ToolLayout({ children }: { children: React.ReactNode }) {
   return (
+    <QueryProvider>
     <ActingAsProvider>
       <div className="console flex flex-1 flex-col text-slate-900">
         <header className="sticky top-0 z-30 bg-paper/60 backdrop-blur-xl">
@@ -38,5 +40,6 @@ export default function ToolLayout({ children }: { children: React.ReactNode }) 
         </main>
       </div>
     </ActingAsProvider>
+    </QueryProvider>
   );
 }

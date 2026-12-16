@@ -65,6 +65,10 @@ The KB's own *Official / Secondary / Needs expert verification* label is about t
 
 16 rejection reasons, each with matchers, fix steps (with actor and source), documents, who acts and typical turnaround. The schema is validated with Zod at load time, and a test fails if a reason has no strong phrase, cites an unknown source, or two reasons claim the same phrase.
 
+### Client cache (`src/lib/client/queries.ts`)
+
+Console pages read through TanStack Query. A page you've already opened shows its last data straight away and refreshes in the background (data under 30 seconds old isn't re-fetched at all). Hovering a nav tab or a case link loads its data in advance. Moves and edits write the server's copy of the case into every cached list and mark the dashboard for refresh, so a cached page never shows an old stage. The cache lives in memory only and is cleared when the tab closes.
+
 ### Cases (`src/lib/cases`)
 
 - **Privacy**: member names and UANs are stored masked. The full UAN is kept only as a keyed hash (HMAC with `UAN_HASH_SECRET`) so you can search by it and catch duplicates.

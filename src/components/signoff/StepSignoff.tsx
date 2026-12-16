@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useActingAs } from "@/components/ui/ActingAs";
 import { api, ApiError } from "@/lib/client/api";
 import type { SignoffEntry, SignoffOverview, StepSignoff } from "@/lib/signoff/types";
-import { setSignoffs, useSignoffs } from "./useSignoffs";
+import { useSetSignoffs, useSignoffs } from "./useSignoffs";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 const names = (es: SignoffEntry[]) =>
@@ -57,6 +57,7 @@ function StatusText({ s }: { s: StepSignoff }) {
 
 function Actions({ reasonId, s }: { reasonId: string; s: StepSignoff }) {
   const { actorId } = useActingAs();
+  const setSignoffs = useSetSignoffs();
   const [mode, setMode] = useState<"idle" | "flag" | "busy">("idle");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);

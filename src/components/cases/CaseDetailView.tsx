@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { api, ApiError } from "@/lib/client/api";
+import { applyCaseUpdate, caseQuery } from "@/lib/client/queries";
 import type { CaseDetail, CaseEventView } from "@/lib/cases/repo";
 import { CLAIM_TYPE_LABEL, STAGE_LABEL, allowedNext, requiresNote, type Stage } from "@/lib/cases/stages";
 import type { Reason } from "@/lib/kb/schema";
@@ -13,11 +15,11 @@ import { useToast } from "@/components/ui/Toast";
 import { StageBadge } from "./StageBadge";
 import { TransitionDialog } from "./TransitionDialog";
 
-type Load = { kind: "loading" } | { kind: "error"; message: string; notFound: boolean } | { kind: "ready"; c: CaseDetail };
-
 export function CaseDetailView({ id, reasons }: { id: string; reasons: Reason[] }) {
-  const [load, setLoad] = useState<Load>({ kind: "loading" });
-  const [notes, setNotes] = useState("");
+  const qc = useQueryClient();
+  const q = useQuery(caseQuery(id));
+  // Unsaved edits to the notes; null = not editing, so the box follows the latest saved notes.
+  const [draft, setDraft] = useState<string | null>(null);
   const [conflict, setConflict] = useState<{ message: string; latest: CaseDetail } | null>(null);
   const [busy, setBusy] = useState(false);
   const [pendingTo, setPendingTo] = useState<Stage | null>(null);
@@ -25,30 +27,24 @@ export function CaseDetailView({ id, reasons }: { id: string; reasons: Reason[] 
   const toast = useToast();
   const byId = new Map(reasons.map((r) => [r.id, r]));
 
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    let live = true;
-    api<CaseDetail>(`/api/cases/${id}`)
-      .then((c) => { if (live) { setLoad({ kind: "ready", c }); setNotes(c.notes); } })
-      .catch((e: ApiError) => { if (live) setLoad({ kind: "error", message: e.message, notFound: e.status === 404 }); });
-    return () => { live = false; };
-  }, [id, tick]);
-  const fetchCase = () => { setLoad({ kind: "loading" }); setTick((t) => t + 1); };
-
-  if (load.kind === "loading") return <DetailSkeleton />;
-  if (load.kind === "error")
-    return load.notFound ? (
+  if (!q.data && q.isError) {
+    const err = q.error instanceof ApiError ? q.error : null;
+    return err?.status === 404 ? (
       <div className="rounded-xl border border-slate-200 bg-white p-10 text-center">
         <p className="font-medium text-slate-800">Case not found</p>
         <p className="mt-1 text-sm text-slate-500">It may have been removed, or the link is wrong.</p>
         <Link href="/cases" className="mt-4 inline-block text-sm text-emerald-700 hover:underline">← Back to cases</Link>
       </div>
     ) : (
-      <ErrorState message={load.message} onRetry={fetchCase} />
+      <ErrorState message={err?.message ?? "Couldn't load this case."} onRetry={() => q.refetch()} />
     );
+  }
+  if (!q.data) return <DetailSkeleton />;
 
-  const c = load.c;
-  const notesDirty = notes !== c.notes;
+  const c = q.data;
+  const notes = draft ?? c.notes;
+  const notesDirty = draft !== null && draft !== c.notes;
+  const setNotes = (v: string) => setDraft(v);
 
   function handleError(e: unknown) {
     const err = e as ApiError;
@@ -66,8 +62,7 @@ export function CaseDetailView({ id, reasons }: { id: string; reasons: Reason[] 
       const updated = await api<CaseDetail>(`/api/cases/${c.id}/transition`, {
         method: "POST", json: { to, note: note ?? null, expectedVersion: c.version, actorId },
       });
-      setLoad({ kind: "ready", c: { ...updated } });
-      if (!notesDirty) setNotes(updated.notes);
+      applyCaseUpdate(qc, updated);
       setPendingTo(null);
       toast(`Moved to ${STAGE_LABEL[to]}`, "success");
     } catch (e) {
@@ -85,8 +80,8 @@ export function CaseDetailView({ id, reasons }: { id: string; reasons: Reason[] 
       const updated = await api<CaseDetail>(`/api/cases/${c.id}`, {
         method: "PATCH", json: { ...body, expectedVersion: c.version, actorId },
       });
-      setLoad({ kind: "ready", c: updated });
-      if (body.notes !== undefined || !notesDirty) setNotes(updated.notes);
+      applyCaseUpdate(qc, updated);
+      if (body.notes !== undefined) setDraft(null);
       toast(body.notes !== undefined ? "Notes saved" : "Assignment updated", "success");
     } catch (e) {
       handleError(e);
@@ -109,7 +104,7 @@ export function CaseDetailView({ id, reasons }: { id: string; reasons: Reason[] 
             {notesDirty && ". Your unsaved notes are kept in the editor."}
           </p>
           <button
-            onClick={() => { setLoad({ kind: "ready", c: conflict.latest }); if (!notesDirty) setNotes(conflict.latest.notes); setConflict(null); }}
+            onClick={() => { applyCaseUpdate(qc, conflict.latest); setConflict(null); }}
             className="mt-3 rounded-lg bg-white px-3 py-1.5 font-medium ring-1 ring-amber-300 hover:bg-amber-100"
           >
             Load latest version
@@ -222,7 +217,7 @@ export function CaseDetailView({ id, reasons }: { id: string; reasons: Reason[] 
               aria-label="Case notes"
             />
             <div className="mt-2 flex justify-end gap-2">
-              {notesDirty && <button onClick={() => setNotes(c.notes)} className="rounded-lg px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100">Discard</button>}
+              {notesDirty && <button onClick={() => setDraft(null)} className="rounded-lg px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100">Discard</button>}
               <button
                 disabled={!notesDirty || busy || !!conflict}
                 onClick={() => patch({ notes })}
