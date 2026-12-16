@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { kb, kbStats } from "@/lib/kb";
 import { KbBrowser } from "@/components/kb/KbBrowser";
 import { KbBrowserWithQuery } from "@/components/kb/KbBrowserWithQuery";
+import { SignoffStat } from "@/components/signoff/StepSignoff";
 
 export const metadata: Metadata = { title: "Knowledge base" };
 
@@ -38,17 +39,18 @@ export default function KnowledgeBasePage() {
         <h1 className="font-serif text-3xl tracking-tight text-ink sm:text-4xl">EPFO rejection knowledge base</h1>
         <p className="mt-1 text-sm text-slate-600 max-w-3xl">
           Every reason the classifier can return, with fix steps, documents, who must act, and the sources behind each step.
-          Fix steps always come from here. The AI never writes them. Version {kb.version}, last reviewed {kb.lastReviewed}.
+          Fix steps always come from here. The AI never writes them. Experts sign off each step; editing a step clears its sign-off. Version {kb.version}, last reviewed {kb.lastReviewed}.
         </p>
       </div>
 
-      <dl className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {stats.map((st) => (
           <div key={st.label} className="rounded-xl border border-slate-200 bg-white p-4">
             <dt className="text-xs text-slate-500">{st.label}</dt>
             <dd className={`mt-1 font-serif text-3xl tracking-tight ${st.tone ?? "text-slate-900"}`}>{st.value}</dd>
           </div>
         ))}
+        <SignoffStat />
       </dl>
 
       <section aria-labelledby="changes" className="rounded-xl border border-slate-200 bg-white p-4">

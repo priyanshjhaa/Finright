@@ -25,7 +25,7 @@ It ships inside a redesigned Finright marketing site. Everything outside the exp
 | Case | `/cases/[id]` | Move the case, assign an expert, write notes, read the full history. |
 | Dashboard | `/dashboard` | Open cases, stuck cases, top reasons, stage spread. |
 | Feedback | `/feedback` | Experts' answers to **"Was this right?"**: decoder accuracy, the reasons it names wrongly or misses, and each correction side by side. |
-| Knowledge base | `/knowledge-base` | All 16 reasons with fix steps, documents, matching phrases and sources. |
+| Knowledge base | `/knowledge-base` | All 16 reasons with fix steps, documents, matching phrases and sources. Experts **sign off** or **flag** each fix step here. |
 | Home | `/` | Marketing mockup with a **live** mini decoder that calls the real classifier. |
 
 Stages: **Rejected → Docs pending → Ready to refile → Refiled → Settled**, plus **Escalated**. Escalating and reopening a settled case require a written reason.
@@ -52,6 +52,14 @@ Rules first, AI only as a fallback, and the AI is never trusted blindly.
 ### Feedback loop (`src/lib/feedback`)
 
 Under every result, experts answer **"Was this right?"** (or, when the decoder isn't sure, **"Do you know the right reason?"**) and pick the correct reasons. The remark is saved exactly as shown, cleaned and PII-masked (the server masks it again), with the decoder's answer and the expert's. Each answer is graded *right*, *partly right*, *wrong* or *missed*; answering again updates it. Corrections are the raw material for new matching phrases, and the best source of real EPFO wording.
+
+### Expert sign-off on fix steps (`src/lib/signoff`)
+
+Every fix step shows whether a Finright expert has checked it: **signed off** (who and when), **flagged** (with the expert's note, which outranks any approvals), or **not signed off yet**. Experts sign off or flag steps in the knowledge base; the decoder shows the same status under each step it suggests.
+
+A sign-off is tied to a hash of the step's text, actor, verification level, sources and note. Editing any of those in the KB voids it, and the step shows **"Changed since … signed off. Needs a fresh sign-off"** until someone reviews the new wording. A step that only moves position keeps its sign-off. If the KB was redeployed while an expert had the page open, the server refuses the sign-off (409) instead of recording approval of wording they never saw. Notes are PII-masked. Signing off and flagging count against the write rate limit.
+
+The KB's own *Official / Secondary / Needs expert verification* label is about the sources. Sign-off is a separate, human check and doesn't change that label.
 
 ### Knowledge base (`src/lib/kb`)
 
@@ -81,7 +89,7 @@ src/
     cases/           repo (DB access), stages, pii (hash/mask)
     db/              Drizzle schema + client
 scripts/seed.ts      18 fake cases across all stages
-tests/               classifier, pii, stages, kb, feedback (Vitest)
+tests/               classifier, pii, stages, kb, feedback, signoff (Vitest)
 drizzle/             SQL migrations
 ```
 
@@ -108,7 +116,7 @@ npm run dev                    # http://localhost:3000
 Open `/analyse` for the expert console.
 
 ```bash
-npm test          # 140 unit tests
+npm test          # 154 unit tests
 npm run lint
 npm run build
 ```
@@ -146,10 +154,10 @@ The live demo is public, so it guards itself:
 - **Rate limits** (`src/lib/ratelimit.ts`), counted in Postgres so they hold across serverless instances, per visitor (a keyed hash of the IP, never the raw IP):
   - decoder: 30 requests a minute
   - AI fallback: 20 calls an hour per visitor and 500 a day site-wide, to protect the LLM quota. Over the limit, decoding continues rules-only with a note.
-  - case creates, edits, moves and feedback answers: 40 per 10 minutes
+  - case creates, edits, moves, feedback answers and step sign-offs: 40 per 10 minutes
   
   Over a limit, the API answers 429 with a "please wait" message and `Retry-After`. If the database is unreachable, limits fail open so decoding keeps working.
-- **Nightly reset** (`/api/cron/reset-demo`, scheduled in `vercel.json` for about 02:00 IST). It restores the 18 seeded cases and 6 sample feedback answers in one transaction and prunes old rate-limit counters. It only runs when `DEMO_MODE=true` and the request carries `CRON_SECRET`. Otherwise it returns 404 or 401.
+- **Nightly reset** (`/api/cron/reset-demo`, scheduled in `vercel.json` for about 02:00 IST). It restores the 18 seeded cases, 6 sample feedback answers and 18 sample step sign-offs in one transaction and prunes old rate-limit counters. It only runs when `DEMO_MODE=true` and the request carries `CRON_SECRET`. Otherwise it returns 404 or 401.
 
 ## Limitations
 

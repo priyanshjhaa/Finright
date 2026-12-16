@@ -2,9 +2,11 @@
 
 import { useMemo, useState } from "react";
 import type { Reason, Source } from "@/lib/kb/schema";
+import { ReasonSignoffCount, StepSignoffLine } from "@/components/signoff/StepSignoff";
+import { useSignoffs } from "@/components/signoff/useSignoffs";
 import { ActorChip, StatusBadge, VerificationBadge } from "./badges";
 
-type Filter = "all" | "needs_expert" | "legacy_or_flux";
+type Filter = "all" | "needs_expert" | "needs_signoff" | "legacy_or_flux";
 
 export function KbBrowser({
   reasons, sources, initialQuery = "",
@@ -12,11 +14,13 @@ export function KbBrowser({
   const [q, setQ] = useState(initialQuery);
   const [filter, setFilter] = useState<Filter>("all");
   const sourceById = useMemo(() => new Map(sources.map((s) => [s.id, s])), [sources]);
+  const signoffs = useSignoffs().data;
 
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return reasons.filter((r) => {
       if (filter === "needs_expert" && !r.fixSteps.some((s) => s.verification === "needs_expert_verification")) return false;
+      if (filter === "needs_signoff" && !signoffs?.byReason[r.id]?.some((s) => s.state !== "signed_off")) return false;
       if (filter === "legacy_or_flux" && r.status === "current") return false;
       if (!needle) return true;
       const hay = [
@@ -26,11 +30,12 @@ export function KbBrowser({
       ].join(" ").toLowerCase();
       return hay.includes(needle);
     });
-  }, [reasons, q, filter]);
+  }, [reasons, q, filter, signoffs]);
 
   const filters: { id: Filter; label: string }[] = [
     { id: "all", label: "All reasons" },
     { id: "needs_expert", label: "Has steps needing verification" },
+    { id: "needs_signoff", label: "Needs sign-off" },
     { id: "legacy_or_flux", label: "Legacy / rules in flux" },
   ];
 
@@ -84,6 +89,7 @@ export function KbBrowser({
                       <StatusBadge status={r.status} />
                     </div>
                     <p className="mt-1 text-sm text-slate-600">{r.summary}</p>
+                    <ReasonSignoffCount reasonId={r.id} />
                   </div>
                   <div className="flex flex-wrap gap-1.5 sm:justify-end sm:shrink-0">
                     {r.whoActs.map((a) => <ActorChip key={a} a={a} primary={a === r.primaryActor} />)}
@@ -113,6 +119,7 @@ export function KbBrowser({
                                 ))}
                               </div>
                               {s.note && <p className="text-xs text-slate-500 italic">{s.note}</p>}
+                              <StepSignoffLine reasonId={r.id} stepIndex={i} editable />
                             </div>
                           </li>
                         ))}

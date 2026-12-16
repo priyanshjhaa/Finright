@@ -8,8 +8,10 @@ import { hashRejection, hashUan, maskName, maskUan } from "@/lib/cases/pii";
 import { checkTransition, type ClaimType, type Stage } from "@/lib/cases/stages";
 import { db, schema } from "@/lib/db/client";
 import { verdictOf } from "@/lib/feedback/verdict";
+import { reasonById } from "@/lib/kb";
+import { stepHash } from "@/lib/signoff/status";
 
-const { experts, cases, caseReasons, caseEvents, classificationFeedback } = schema;
+const { experts, cases, caseReasons, caseEvents, classificationFeedback, stepSignoffs } = schema;
 
 const EXPERTS = [
   { id: "exp_ananya", name: "Ananya Rao", initials: "AR" },
@@ -99,6 +101,23 @@ const FEEDBACK: { text: string; correct: string[]; by: string; note?: string; da
   { text: "Claim rejected. KYC pending for approval at employer level", correct: ["KYC_INCOMPLETE"], by: "exp_ananya", daysAgo: 1 },
 ];
 
+/**
+ * Fake expert sign-offs on KB fix steps, so the knowledge base shows every state:
+ * signed off, flagged, and one step whose wording changed after it was signed off (`staleText`).
+ */
+const SIGNOFFS: { reason: string; steps: number[]; by: string; daysAgo: number; flag?: string; staleText?: string }[] = [
+  { reason: "NAME_MISMATCH", steps: [0, 1, 2, 3, 4, 5], by: "exp_ananya", daysAgo: 9 },
+  { reason: "NAME_MISMATCH", steps: [0, 2], by: "exp_meera", daysAgo: 7 },
+  { reason: "BANK_DETAILS_MISMATCH", steps: [0, 1, 2, 3], by: "exp_imran", daysAgo: 6 },
+  { reason: "BANK_DETAILS_MISMATCH", steps: [4], by: "exp_rohit", daysAgo: 4,
+    flag: "Ask the member for the bank statement for the settlement date before raising a grievance." },
+  { reason: "KYC_INCOMPLETE", steps: [0, 1, 3], by: "exp_ananya", daysAgo: 5 },
+  { reason: "NOT_ELIGIBLE", steps: [3], by: "exp_meera", daysAgo: 2,
+    flag: "Still awaiting notification. Don't promise the 2-month wait to members yet." },
+  { reason: "DOB_MISMATCH", steps: [3], by: "exp_meera", daysAgo: 12,
+    staleText: "Large DOB changes need extra documents. (earlier wording)" },
+];
+
 export interface SeedResult {
   seeded: boolean;
   /** Case count found when seeding was skipped. */
@@ -106,6 +125,7 @@ export interface SeedResult {
   experts?: number;
   cases?: number;
   feedback?: number;
+  signoffs?: number;
   stages?: Record<string, number>;
 }
 
@@ -118,7 +138,7 @@ export async function seedDemo({ reset = false }: { reset?: boolean } = {}): Pro
   return db().transaction(async (d) => {
     const [{ n }] = await d.select({ n: sql<number>`count(*)::int` }).from(cases);
     if (n > 0 && !reset) return { seeded: false, existing: n };
-    if (reset) await d.execute(sql`truncate ${classificationFeedback}, ${caseEvents}, ${caseReasons}, ${cases}, ${experts} restart identity cascade`);
+    if (reset) await d.execute(sql`truncate ${stepSignoffs}, ${classificationFeedback}, ${caseEvents}, ${caseReasons}, ${cases}, ${experts} restart identity cascade`);
 
     await d.insert(experts).values(EXPERTS);
 
@@ -192,7 +212,25 @@ export async function seedDemo({ reset = false }: { reset?: boolean } = {}): Pro
       });
     }
 
+    const signoffRows: (typeof stepSignoffs.$inferInsert)[] = [];
+    for (const g of SIGNOFFS) {
+      const at = new Date(Date.now() - g.daysAgo * DAY);
+      for (const i of g.steps) {
+        const step = reasonById.get(g.reason)?.fixSteps[i];
+        if (!step) throw new Error(`Seed sign-off points at a missing step: ${g.reason} #${i}`);
+        signoffRows.push({
+          reasonId: g.reason, stepIndex: i,
+          // A hash no current step has, standing in for an older version of the step.
+          stepHash: g.staleText ? "0".repeat(24) : stepHash(g.reason, step),
+          stepText: g.staleText ?? step.text,
+          decision: g.flag ? "flagged" : "approved", note: g.flag ?? "",
+          actorId: g.by, createdAt: at, updatedAt: at,
+        });
+      }
+    }
+    await d.insert(stepSignoffs).values(signoffRows);
+
     const stages = await d.select({ stage: cases.stage, n: sql<number>`count(*)::int` }).from(cases).groupBy(cases.stage);
-    return { seeded: true, experts: EXPERTS.length, cases: C.length, feedback: FEEDBACK.length, stages: Object.fromEntries(stages.map((s) => [s.stage, s.n])) };
+    return { seeded: true, experts: EXPERTS.length, cases: C.length, feedback: FEEDBACK.length, signoffs: signoffRows.length, stages: Object.fromEntries(stages.map((s) => [s.stage, s.n])) };
   });
 }

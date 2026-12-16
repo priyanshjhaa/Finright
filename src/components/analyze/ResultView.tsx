@@ -6,6 +6,7 @@ import type { ClassifyResult, Confidence, DetectedReason } from "@/lib/classifie
 import { PII_LABEL, type PiiType } from "@/lib/pii/mask";
 import type { Actor, Reason } from "@/lib/kb/schema";
 import { ActorChip, StatusBadge, VerificationBadge } from "@/components/kb/badges";
+import { StepSignoffLine } from "@/components/signoff/StepSignoff";
 import { FeedbackBar } from "./FeedbackBar";
 import { CreateCaseForm } from "./CreateCaseForm";
 
@@ -221,6 +222,7 @@ function ReasonCard({ d, r }: { d: DetectedReason; r: Reason }) {
                     <ActorChip a={s.actor} />
                     <VerificationBadge v={s.verification} />
                   </div>
+                  <StepSignoffLine reasonId={r.id} stepIndex={i} />
                 </div>
               </li>
             ))}

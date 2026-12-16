@@ -115,3 +115,31 @@ export const classificationFeedback = pgTable(
     index("feedback_created_idx").on(t.createdAt),
   ],
 );
+
+/**
+ * Expert sign-off on knowledge-base fix steps. A sign-off is tied to a hash of the step's content,
+ * so editing a step's text, actor, verification or sources in the KB voids it automatically.
+ * One row per expert per step version; deciding again updates it.
+ */
+export const stepSignoffs = pgTable(
+  "step_signoffs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    reasonId: text("reason_id").notNull(),
+    /** Position when signed. Used only to spot steps that changed after sign-off. */
+    stepIndex: integer("step_index").notNull(),
+    stepHash: text("step_hash").notNull(),
+    /** The step text as the expert saw it. */
+    stepText: text("step_text").notNull(),
+    /** approved | flagged */
+    decision: text("decision").notNull(),
+    note: text("note").notNull().default(""),
+    actorId: text("actor_id").notNull().references(() => experts.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("signoff_step_actor_uq").on(t.stepHash, t.actorId),
+    index("signoff_reason_idx").on(t.reasonId),
+  ],
+);
