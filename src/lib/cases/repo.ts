@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { classify, type ClassifyResult } from "@/lib/classifier";
 import { db, schema } from "@/lib/db/client";
 import { STAGES, checkTransition, type ClaimType, type Stage } from "./stages";
@@ -126,21 +126,27 @@ export async function listCases(f: ListFilters = {}): Promise<CaseSummary[]> {
       );
     }
   }
+  // One round trip: each case's reasons come back as a JSON array on the same row.
   const rows = await db()
-    .select()
+    .select({
+      ...getTableColumns(cases),
+      reasons: sql<CaseSummary["reasons"]>`coalesce((
+        select json_agg(json_build_object('reasonId', cr.reason_id, 'confidence', cr.confidence, 'source', cr.source))
+        from ${caseReasons} cr where cr.case_id = ${cases.id}
+      ), '[]'::json)`,
+    })
     .from(cases)
     .where(where.length ? and(...where) : undefined)
     .orderBy(desc(cases.updatedAt))
     .limit(500);
-  const rs = await reasonsFor(rows.map((r) => r.id));
-  return rows.map((r) => toSummary(r, rs.get(r.id) ?? []));
+  return rows.map(({ reasons, ...r }) => toSummary(r, reasons));
 }
 
 export async function getCase(id: string): Promise<CaseDetail> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new CaseError("NOT_FOUND", "Case not found.");
-  const [c] = await db().select().from(cases).where(eq(cases.id, id));
-  if (!c) throw new CaseError("NOT_FOUND", "Case not found.");
-  const [rs, events] = await Promise.all([
+  // The case, its reasons and its history are independent: fetch all three at once.
+  const [[c], rs, events] = await Promise.all([
+    db().select().from(cases).where(eq(cases.id, id)),
     reasonsFor([id]),
     db()
       .select({
@@ -152,6 +158,7 @@ export async function getCase(id: string): Promise<CaseDetail> {
       .where(eq(caseEvents.caseId, id))
       .orderBy(desc(caseEvents.createdAt), desc(caseEvents.id)),
   ]);
+  if (!c) throw new CaseError("NOT_FOUND", "Case not found.");
   return {
     ...toSummary(c, rs.get(id) ?? []),
     rejectionText: c.rejectionText,

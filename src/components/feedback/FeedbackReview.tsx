@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData } from "@tanstack/react-query";
 import { useState } from "react";
 import { EmptyState, ErrorState, relativeTime } from "@/components/ui/States";
 import { ApiError } from "@/lib/client/api";
 import { feedbackQuery } from "@/lib/client/queries";
+import { useSeededQuery } from "@/components/seed/gate";
 import { VERDICT_LABEL, type Verdict } from "@/lib/feedback/verdict";
 import type { Reason } from "@/lib/kb/schema";
 
@@ -18,7 +19,7 @@ const VERDICT_STYLE: Record<Verdict, string> = {
 
 export function FeedbackReview({ reasons }: { reasons: Pick<Reason, "id" | "displayName">[] }) {
   const [onlyCorrections, setOnlyCorrections] = useState(true);
-  const { data, error, refetch } = useQuery({ ...feedbackQuery(onlyCorrections), placeholderData: keepPreviousData });
+  const { data, error, refetch } = useSeededQuery("feedback", { ...feedbackQuery(onlyCorrections), placeholderData: keepPreviousData });
   const name = (id: string) => reasons.find((r) => r.id === id)?.displayName ?? id;
 
   if (error && !data)

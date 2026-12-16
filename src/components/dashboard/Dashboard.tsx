@@ -1,17 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ApiError } from "@/lib/client/api";
 import { dashboardQuery } from "@/lib/client/queries";
+import { useSeededQuery } from "@/components/seed/gate";
 import { BOARD_ORDER, STAGE_LABEL } from "@/lib/cases/stages";
 import type { Reason } from "@/lib/kb/schema";
 import { STAGE_STYLE } from "@/components/cases/StageBadge";
 import { EmptyState, ErrorState } from "@/components/ui/States";
 
 export function Dashboard({ reasons }: { reasons: Pick<Reason, "id" | "displayName">[] }) {
-  const { data, error, refetch } = useQuery(dashboardQuery());
+  const { data, error, refetch } = useSeededQuery("dashboard", dashboardQuery());
 
   if (error && !data)
     return <ErrorState message={error instanceof ApiError ? error.message : "Couldn't load the dashboard."} onRetry={() => refetch()} />;

@@ -4,6 +4,7 @@ import { kb, kbStats } from "@/lib/kb";
 import { KbBrowser } from "@/components/kb/KbBrowser";
 import { KbBrowserWithQuery } from "@/components/kb/KbBrowserWithQuery";
 import { SignoffStat } from "@/components/signoff/StepSignoff";
+import { SeedSignoffs } from "@/components/seed/Seeds";
 
 export const metadata: Metadata = { title: "Knowledge base" };
 
@@ -35,6 +36,7 @@ export default function KnowledgeBasePage() {
 
   return (
     <div className="space-y-8">
+      <SeedSignoffs />
       <div>
         <h1 className="font-serif text-3xl tracking-tight text-ink sm:text-4xl">EPFO rejection knowledge base</h1>
         <p className="mt-1 text-sm text-slate-600 max-w-3xl">

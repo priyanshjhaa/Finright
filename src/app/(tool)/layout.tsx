@@ -5,10 +5,12 @@ import { Container, Wordmark } from "@/components/site/ui";
 import { ActingAsPicker, ActingAsProvider } from "@/components/ui/ActingAs";
 import { NavLinks } from "@/components/ui/NavLinks";
 import { QueryProvider } from "@/components/ui/QueryProvider";
+import { SeedExperts } from "@/components/seed/Seeds";
 
 export default function ToolLayout({ children }: { children: React.ReactNode }) {
   return (
     <QueryProvider>
+    <SeedExperts />
     <ActingAsProvider>
       <div className="console flex flex-1 flex-col text-slate-900">
         <header className="sticky top-0 z-30 bg-paper/60 backdrop-blur-xl">

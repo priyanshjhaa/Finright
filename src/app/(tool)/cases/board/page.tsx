@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Board } from "@/components/cases/Board";
+import { SeedBoard } from "@/components/seed/Seeds";
 import { SkeletonRows } from "@/components/ui/States";
 import { kb } from "@/lib/kb";
 
 export const metadata: Metadata = { title: "Board" };
 
-export default function BoardPage() {
+export default function BoardPage({ searchParams }: PageProps<"/cases/board">) {
   const reasons = kb.reasons.map((r) => ({ id: r.id, displayName: r.displayName }));
   return (
     <div className="space-y-4">
@@ -20,6 +21,7 @@ export default function BoardPage() {
         </div>
         <Link href="/cases" className="rounded-full border border-slate-300 bg-white px-3 py-2 text-sm hover:bg-slate-50">List view</Link>
       </div>
+      <SeedBoard searchParams={searchParams} />
       <Suspense fallback={<SkeletonRows rows={4} />}>
         <Board reasons={reasons} />
       </Suspense>

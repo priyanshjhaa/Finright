@@ -69,6 +69,8 @@ The KB's own *Official / Secondary / Needs expert verification* label is about t
 
 Console pages read through TanStack Query. A page you've already opened shows its last data straight away and refreshes in the background (data under 30 seconds old isn't re-fetched at all). Hovering a nav tab or a case link loads its data in advance. Moves and edits write the server's copy of the case into every cached list and mark the dashboard for refresh, so a cached page never shows an old stage. The cache lives in memory only and is cleared when the tab closes.
 
+**Data arrives with the page.** Each console page has a server "seeder" (`src/components/seed`) that queries the database while the page renders and streams the result into the cache inside the same response. So a first visit costs one round trip, not two (page, then API). Until that data lands, the page's own query waits instead of asking the API for the same thing, falling back to a normal fetch after 4 seconds. The seeder sits in its own Suspense hole, so on later visits cached data still shows at once and the streamed copy simply refreshes it.
+
 ### Cases (`src/lib/cases`)
 
 - **Privacy**: member names and UANs are stored masked. The full UAN is kept only as a keyed hash (HMAC with `UAN_HASH_SECRET`) so you can search by it and catch duplicates.

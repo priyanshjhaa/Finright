@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, ApiError } from "@/lib/client/api";
 import { applyCaseUpdate, caseQuery } from "@/lib/client/queries";
+import { useSeededQuery } from "@/components/seed/gate";
 import type { CaseDetail, CaseEventView } from "@/lib/cases/repo";
 import { CLAIM_TYPE_LABEL, STAGE_LABEL, allowedNext, requiresNote, type Stage } from "@/lib/cases/stages";
 import type { Reason } from "@/lib/kb/schema";
@@ -17,7 +18,7 @@ import { TransitionDialog } from "./TransitionDialog";
 
 export function CaseDetailView({ id, reasons }: { id: string; reasons: Reason[] }) {
   const qc = useQueryClient();
-  const q = useQuery(caseQuery(id));
+  const q = useSeededQuery("case", caseQuery(id));
   // Unsaved edits to the notes; null = not editing, so the box follows the latest saved notes.
   const [draft, setDraft] = useState<string | null>(null);
   const [conflict, setConflict] = useState<{ message: string; latest: CaseDetail } | null>(null);

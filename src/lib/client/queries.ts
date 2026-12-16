@@ -7,6 +7,7 @@ import type { Stage } from "@/lib/cases/stages";
 import type { FeedbackOverview } from "@/lib/feedback/repo";
 import type { SignoffOverview } from "@/lib/signoff/types";
 import { api } from "./api";
+import { keys } from "./keys";
 
 export interface DashboardStats {
   stageCounts: Record<Stage, number>;
@@ -21,28 +22,28 @@ export interface DashboardStats {
  */
 export const casesQuery = (qs: string) =>
   queryOptions({
-    queryKey: ["cases", qs],
+    queryKey: keys.cases(qs),
     queryFn: () => api<{ cases: CaseSummary[] }>(`/api/cases${qs ? `?${qs}` : ""}`).then((r) => r.cases),
   });
 
 export const caseQuery = (id: string) =>
-  queryOptions({ queryKey: ["case", id], queryFn: () => api<CaseDetail>(`/api/cases/${id}`) });
+  queryOptions({ queryKey: keys.case(id), queryFn: () => api<CaseDetail>(`/api/cases/${id}`) });
 
 export const dashboardQuery = () =>
-  queryOptions({ queryKey: ["dashboard"], queryFn: () => api<DashboardStats>("/api/dashboard") });
+  queryOptions({ queryKey: keys.dashboard(), queryFn: () => api<DashboardStats>("/api/dashboard") });
 
 export const feedbackQuery = (onlyCorrections: boolean) =>
   queryOptions({
-    queryKey: ["feedback", onlyCorrections],
+    queryKey: keys.feedback(onlyCorrections),
     queryFn: () => api<FeedbackOverview>(`/api/feedback?corrections=${onlyCorrections ? 1 : 0}`),
   });
 
 export const signoffsQuery = () =>
-  queryOptions({ queryKey: ["signoffs"], queryFn: () => api<SignoffOverview>("/api/signoffs") });
+  queryOptions({ queryKey: keys.signoffs(), queryFn: () => api<SignoffOverview>("/api/signoffs") });
 
 export const expertsQuery = () =>
   queryOptions({
-    queryKey: ["experts"],
+    queryKey: keys.experts(),
     queryFn: () => api<{ experts: Expert[] }>("/api/experts").then((r) => r.experts),
     staleTime: 10 * 60_000,
   });

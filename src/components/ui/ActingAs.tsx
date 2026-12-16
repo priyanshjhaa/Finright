@@ -1,8 +1,8 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { expertsQuery } from "@/lib/client/queries";
+import { useSeededQuery } from "@/components/seed/gate";
 
 export interface Expert { id: string; name: string; initials: string }
 interface Ctx {
@@ -17,7 +17,7 @@ const ActingAsContext = createContext<Ctx | null>(null);
 const KEY = "r2r.actingAs";
 
 export function ActingAsProvider({ children }: { children: ReactNode }) {
-  const q = useQuery(expertsQuery());
+  const q = useSeededQuery("experts", expertsQuery());
   const experts = useMemo(() => q.data ?? [], [q.data]);
   const status: Ctx["status"] = q.data ? "ready" : q.isError ? "error" : "loading";
   // The expert's own pick; null until they choose one this session, then we fall back to the saved one.

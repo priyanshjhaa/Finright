@@ -1,13 +1,19 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CaseDetailView } from "@/components/cases/CaseDetailView";
+import { SeedCase } from "@/components/seed/Seeds";
 import { kb } from "@/lib/kb";
 
 export const metadata: Metadata = { title: "Case" };
 
 async function Detail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return <CaseDetailView key={id} id={id} reasons={kb.reasons} />;
+  return (
+    <>
+      <SeedCase id={id} />
+      <CaseDetailView key={id} id={id} reasons={kb.reasons} />
+    </>
+  );
 }
 
 export default function CasePage({ params }: PageProps<"/cases/[id]">) {

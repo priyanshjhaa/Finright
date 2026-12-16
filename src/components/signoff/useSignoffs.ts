@@ -1,8 +1,9 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { signoffsQuery } from "@/lib/client/queries";
+import { useSeededQuery } from "@/components/seed/gate";
 import type { SignoffOverview } from "@/lib/signoff/types";
 
 type Snapshot =
@@ -12,7 +13,7 @@ type Snapshot =
 
 /** Sign-off status from the shared cache, so every step line and the stats tile agree. */
 export function useSignoffs(): Snapshot {
-  const { data, isError } = useQuery(signoffsQuery());
+  const { data, isError } = useSeededQuery("signoffs", signoffsQuery());
   if (data) return { status: "ready", data };
   return isError ? { status: "error", data: null } : { status: "loading", data: null };
 }

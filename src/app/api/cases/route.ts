@@ -2,24 +2,18 @@ import { limitOrRespond } from "@/lib/ratelimit";
 import { z } from "zod";
 import { handleError, readJson } from "@/lib/api/respond";
 import { createCase, listCases } from "@/lib/cases/repo";
-import { CLAIM_TYPES, STAGES } from "@/lib/cases/stages";
+import { parseListQuery } from "@/lib/cases/filters";
+import { CLAIM_TYPES } from "@/lib/cases/stages";
 import { MAX_INPUT_CHARS } from "@/lib/classifier/types";
 
 export const maxDuration = 30;
 
-const ListQuery = z.object({
-  q: z.string().max(100).optional(),
-  stage: z.enum(STAGES).optional(),
-  reason: z.string().max(64).optional(),
-  expert: z.string().max(64).optional(),
-});
 
 export async function GET(req: Request) {
   try {
-    const sp = Object.fromEntries(
-      [...new URL(req.url).searchParams.entries()].filter(([, v]) => v !== ""),
-    );
-    const f = ListQuery.parse(sp);
+    const parsed = parseListQuery(new URL(req.url).searchParams);
+    if (!parsed.success) throw parsed.error;
+    const f = parsed.data;
     return Response.json({ cases: await listCases(f) });
   } catch (e) {
     return handleError(e, "cases:list");

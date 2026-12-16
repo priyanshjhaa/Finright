@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, ApiError } from "@/lib/client/api";
+import { boardQs } from "@/lib/client/keys";
 import { applyCaseUpdate, caseQuery } from "@/lib/client/queries";
 import type { CaseDetail, CaseSummary } from "@/lib/cases/repo";
 import { BOARD_ORDER, STAGE_LABEL, allowedNext, checkTransition, requiresNote, type Stage } from "@/lib/cases/stages";
@@ -25,9 +26,7 @@ type Pending = { c: CaseSummary; to: Stage };
 export function Board({ reasons }: { reasons: Pick<Reason, "id" | "displayName">[] }) {
   const { qs } = useCaseQuery();
   // Stage filter makes no sense on a board: drop it from the query.
-  const boardQs = new URLSearchParams(qs);
-  boardQs.delete("stage");
-  const { cases, setCases, error, reload } = useCases(boardQs.toString());
+  const { cases, setCases, error, reload } = useCases(boardQs(qs));
   const { actorId, experts } = useActingAs();
   const toast = useToast();
   const qc = useQueryClient();

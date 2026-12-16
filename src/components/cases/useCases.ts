@@ -1,7 +1,8 @@
 "use client";
 
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
+import { useSeededQuery } from "@/components/seed/gate";
 import { ApiError } from "@/lib/client/api";
 import { casesQuery } from "@/lib/client/queries";
 import type { CaseSummary } from "@/lib/cases/repo";
@@ -13,7 +14,7 @@ import type { CaseSummary } from "@/lib/cases/repo";
 export function useCases(query: string) {
   const qc = useQueryClient();
   const opts = casesQuery(query);
-  const q = useQuery({ ...opts, placeholderData: keepPreviousData });
+  const q = useSeededQuery("cases", { ...opts, placeholderData: keepPreviousData });
 
   const setCases = useCallback(
     (next: CaseSummary[] | null | ((cs: CaseSummary[] | null) => CaseSummary[] | null)) =>
