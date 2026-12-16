@@ -10,8 +10,9 @@ import { db, schema } from "@/lib/db/client";
 import { verdictOf } from "@/lib/feedback/verdict";
 import { reasonById } from "@/lib/kb";
 import { stepHash } from "@/lib/signoff/status";
+import { buildChecklist } from "@/lib/cases/documents";
 
-const { experts, cases, caseReasons, caseEvents, classificationFeedback, stepSignoffs } = schema;
+const { experts, cases, caseReasons, caseEvents, caseDocuments, classificationFeedback, stepSignoffs } = schema;
 
 const EXPERTS = [
   { id: "exp_ananya", name: "Ananya Rao", initials: "AR" },
@@ -138,7 +139,7 @@ export async function seedDemo({ reset = false }: { reset?: boolean } = {}): Pro
   return db().transaction(async (d) => {
     const [{ n }] = await d.select({ n: sql<number>`count(*)::int` }).from(cases);
     if (n > 0 && !reset) return { seeded: false, existing: n };
-    if (reset) await d.execute(sql`truncate ${stepSignoffs}, ${classificationFeedback}, ${caseEvents}, ${caseReasons}, ${cases}, ${experts} restart identity cascade`);
+    if (reset) await d.execute(sql`truncate ${stepSignoffs}, ${classificationFeedback}, ${caseDocuments}, ${caseEvents}, ${caseReasons}, ${cases}, ${experts} restart identity cascade`);
 
     await d.insert(experts).values(EXPERTS);
 
@@ -181,6 +182,18 @@ export async function seedDemo({ reset = false }: { reset?: boolean } = {}): Pro
         updatedAt: new Date(t),
         stageChangedAt: new Date(t),
       }).returning({ id: cases.id });
+
+      // Documents: cases that reached refiling have every item sorted (the app enforces this);
+      // "Docs pending" cases have the first one in and the rest outstanding.
+      const reachedRefile = c.path.some((p) => p.to === "READY_TO_REFILE" || p.to === "REFILED");
+      const docs = buildChecklist(reasons.map((r) => r.id), [], (id) => reasonById.get(id));
+      const docRows = docs.flatMap((doc, i) => {
+        const status = reachedRefile ? (doc.when.length ? "not_needed" : "received") : stage === "DOCS_PENDING" && i === 0 ? "received" : null;
+        return status
+          ? [{ caseId: row.id, key: doc.key, name: doc.name, custom: false, status, updatedBy: c.expert ?? "exp_ananya", updatedAt: new Date(created.getTime() + 2 * 3_600_000) }]
+          : [];
+      });
+      if (docRows.length) await d.insert(caseDocuments).values(docRows);
 
       if (reasons.length) {
         await d.insert(caseReasons).values(reasons.map((r) => ({ caseId: row.id, reasonId: r.id, confidence: r.confidence, source: r.source })));

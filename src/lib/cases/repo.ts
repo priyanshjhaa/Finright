@@ -1,10 +1,13 @@
 import { and, asc, desc, eq, getTableColumns, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { classify, type ClassifyResult } from "@/lib/classifier";
 import { db, schema } from "@/lib/db/client";
+import { reasonById } from "@/lib/kb";
+import { maskPii } from "@/lib/pii/mask";
+import { buildChecklist, docProgress, docsBlock, type ChecklistItem, type DocRow, type DocStatus } from "./documents";
 import { STAGES, checkTransition, type ClaimType, type Stage } from "./stages";
 import { hashRejection, hashUan, maskName, maskUan, normalizeUan } from "./pii";
 
-const { cases, caseReasons, caseEvents, experts } = schema;
+const { cases, caseReasons, caseEvents, caseDocuments, experts } = schema;
 
 export class CaseError extends Error {
   constructor(
@@ -31,6 +34,8 @@ export interface CaseSummary {
   stageChangedAt: string;
   reasons: { reasonId: string; confidence: string; source: string }[];
   classificationStatus: string;
+  /** Document checklist progress (removed items excluded). */
+  docs: { done: number; total: number };
 }
 export interface CaseEventView {
   id: number;
@@ -47,6 +52,7 @@ export interface CaseDetail extends CaseSummary {
   notes: string;
   classification: CaseRow["classification"];
   events: CaseEventView[];
+  documents: ChecklistItem[];
 }
 
 export const refOf = (n: number) => `R2R-${n}`;
@@ -62,7 +68,11 @@ async function reasonsFor(ids: string[]) {
   return m;
 }
 
-function toSummary(c: CaseRow, reasons: CaseSummary["reasons"]): CaseSummary {
+const checklistFor = (reasons: CaseSummary["reasons"], rows: DocRow[]) =>
+  buildChecklist(reasons.map((r) => r.reasonId), rows, (id) => reasonById.get(id));
+
+function toSummary(c: CaseRow, reasons: CaseSummary["reasons"], docRows: DocRow[]): CaseSummary {
+  const { done, total } = docProgress(checklistFor(reasons, docRows));
   return {
     id: c.id,
     ref: refOf(c.number),
@@ -77,6 +87,7 @@ function toSummary(c: CaseRow, reasons: CaseSummary["reasons"]): CaseSummary {
     stageChangedAt: c.stageChangedAt.toISOString(),
     reasons,
     classificationStatus: c.classification.status,
+    docs: { done, total },
   };
 }
 
@@ -134,20 +145,26 @@ export async function listCases(f: ListFilters = {}): Promise<CaseSummary[]> {
         select json_agg(json_build_object('reasonId', cr.reason_id, 'confidence', cr.confidence, 'source', cr.source))
         from ${caseReasons} cr where cr.case_id = ${cases.id}
       ), '[]'::json)`,
+      docRows: sql<DocRow[]>`coalesce((
+        select json_agg(json_build_object('key', d.key, 'name', d.name, 'custom', d.custom, 'status', d.status,
+          'updatedByName', null, 'updatedAt', d.updated_at))
+        from ${caseDocuments} d where d.case_id = ${cases.id}
+      ), '[]'::json)`,
     })
     .from(cases)
     .where(where.length ? and(...where) : undefined)
     .orderBy(desc(cases.updatedAt))
     .limit(500);
-  return rows.map(({ reasons, ...r }) => toSummary(r, reasons));
+  return rows.map(({ reasons, docRows, ...r }) => toSummary(r, reasons, docRows));
 }
 
 export async function getCase(id: string): Promise<CaseDetail> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new CaseError("NOT_FOUND", "Case not found.");
-  // The case, its reasons and its history are independent: fetch all three at once.
-  const [[c], rs, events] = await Promise.all([
+  // The case, its reasons, documents and history are independent: fetch them all at once.
+  const [[c], rs, docRows, events] = await Promise.all([
     db().select().from(cases).where(eq(cases.id, id)),
     reasonsFor([id]),
+    docRowsFor(id),
     db()
       .select({
         id: caseEvents.id, type: caseEvents.type, fromStage: caseEvents.fromStage, toStage: caseEvents.toStage,
@@ -159,13 +176,28 @@ export async function getCase(id: string): Promise<CaseDetail> {
       .orderBy(desc(caseEvents.createdAt), desc(caseEvents.id)),
   ]);
   if (!c) throw new CaseError("NOT_FOUND", "Case not found.");
+  const reasons = rs.get(id) ?? [];
   return {
-    ...toSummary(c, rs.get(id) ?? []),
+    ...toSummary(c, reasons, docRows),
     rejectionText: c.rejectionText,
     notes: c.notes,
     classification: c.classification,
     events: events.map((e) => ({ ...e, createdAt: e.createdAt.toISOString() })),
+    documents: checklistFor(reasons, docRows),
   };
+}
+
+async function docRowsFor(id: string): Promise<DocRow[]> {
+  const rows = await db()
+    .select({
+      key: caseDocuments.key, name: caseDocuments.name, custom: caseDocuments.custom, status: caseDocuments.status,
+      updatedByName: experts.name, updatedAt: caseDocuments.updatedAt,
+    })
+    .from(caseDocuments)
+    .leftJoin(experts, eq(experts.id, caseDocuments.updatedBy))
+    .where(eq(caseDocuments.caseId, id))
+    .orderBy(asc(caseDocuments.updatedAt));
+  return rows.map((r) => ({ ...r, status: r.status as DocStatus, updatedAt: r.updatedAt.toISOString() }));
 }
 
 // ───────────────────────────── create ─────────────────────────────
@@ -270,6 +302,10 @@ export async function transitionCase(
 
   const check = checkTransition(c.stage, p.to, p.note);
   if (!check.ok) throw new CaseError("INVALID_TRANSITION", check.message, { code: check.code });
+  const [rs, docRows] = await Promise.all([reasonsFor([id]), docRowsFor(id)]);
+  const pending = docProgress(checklistFor(rs.get(id) ?? [], docRows)).pending;
+  const blocked = docsBlock(p.to, pending);
+  if (blocked) throw new CaseError("INVALID_TRANSITION", blocked, { code: "DOCS_PENDING", pending });
 
   await db().transaction(async (tx) => {
     const updated = await tx
@@ -326,6 +362,61 @@ export async function updateCase(
   }).catch(async (e) => {
     if (e instanceof CaseError && e.code === "CONFLICT") return conflict(id);
     throw e;
+  });
+  return getCase(id);
+}
+
+// ───────────────────────────── documents ─────────────────────────────
+export type DocumentAction =
+  | { action: "set"; key: string; status: DocStatus }
+  | { action: "add"; name: string }
+  | { action: "remove"; key: string };
+
+/**
+ * Changes one checklist item. Doesn't bump the case version: ticking a document shouldn't make a
+ * colleague's unsaved notes edit conflict. Each change is logged in the case history.
+ */
+export async function updateDocument(id: string, input: DocumentAction & { actorId: string }) {
+  await assertExpert(input.actorId);
+  const c = await currentOrThrow(id);
+  const [rs, docRows] = await Promise.all([reasonsFor([id]), docRowsFor(id)]);
+  const items = checklistFor(rs.get(id) ?? [], docRows);
+
+  let message: string;
+  await db().transaction(async (tx) => {
+    if (input.action === "add") {
+      // Masked like every other free text: numbers such as an Aadhaar or account number never get stored.
+      const name = maskPii(input.name).text.replace(/\s+/g, " ").trim().slice(0, 120);
+      if (name.length < 2) throw new CaseError("VALIDATION", "Name the document.");
+      if (items.some((i) => !i.removed && i.name.toLowerCase() === name.toLowerCase())) {
+        throw new CaseError("VALIDATION", "That document is already on the checklist.");
+      }
+      if (items.filter((i) => i.custom).length >= 20) throw new CaseError("VALIDATION", "Up to 20 added documents per case.");
+      await tx.insert(caseDocuments).values({
+        caseId: id, key: `custom:${crypto.randomUUID()}`, name, custom: true, status: "pending", updatedBy: input.actorId,
+      });
+      message = `Document added: ${name}`;
+    } else {
+      const item = items.find((i) => i.key === input.key);
+      if (!item) throw new CaseError("NOT_FOUND", "That document isn't on this case's checklist. Reload the page.");
+      if (input.action === "remove") {
+        if (!item.custom) throw new CaseError("VALIDATION", "Documents from the knowledge base can't be removed. Mark it not needed instead.");
+        await tx.delete(caseDocuments).where(and(eq(caseDocuments.caseId, id), eq(caseDocuments.key, item.key)));
+        message = `Document removed: ${item.name}`;
+      } else {
+        if (item.status === input.status) return;
+        await tx
+          .insert(caseDocuments)
+          .values({ caseId: id, key: item.key, name: item.name, custom: item.custom, status: input.status, updatedBy: input.actorId })
+          .onConflictDoUpdate({
+            target: [caseDocuments.caseId, caseDocuments.key],
+            set: { status: input.status, updatedBy: input.actorId, updatedAt: sql`now()` },
+          });
+        message = `${item.name}: ${input.status === "received" ? "received" : input.status === "not_needed" ? "not needed" : "back to pending"}`;
+      }
+    }
+    await tx.update(cases).set({ updatedAt: sql`now()` }).where(eq(cases.id, c.id));
+    await tx.insert(caseEvents).values({ caseId: id, actorId: input.actorId, type: "document_updated", message });
   });
   return getCase(id);
 }

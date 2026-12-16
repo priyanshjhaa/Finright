@@ -29,6 +29,13 @@
       "when": 1797430687096,
       "tag": "0003_step_signoffs",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797447266523,
+      "tag": "0004_case_documents",
+      "breakpoints": true
     }
   ]
 }

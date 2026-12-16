@@ -15,6 +15,8 @@ import { ErrorState, relativeTime } from "@/components/ui/States";
 import { useToast } from "@/components/ui/Toast";
 import { StageBadge } from "./StageBadge";
 import { TransitionDialog } from "./TransitionDialog";
+import { DocumentChecklist } from "./DocumentChecklist";
+import { DOC_GATED_STAGES, docProgress } from "@/lib/cases/documents";
 
 export function CaseDetailView({ id, reasons }: { id: string; reasons: Reason[] }) {
   const qc = useQueryClient();
@@ -43,6 +45,8 @@ export function CaseDetailView({ id, reasons }: { id: string; reasons: Reason[] 
   if (!q.data) return <DetailSkeleton />;
 
   const c = q.data;
+  const docsLeft = docProgress(c.documents).pending.length;
+  const docLocked = (s: Stage) => DOC_GATED_STAGES.includes(s) && docsLeft > 0;
   const notes = draft ?? c.notes;
   const notesDirty = draft !== null && draft !== c.notes;
   const setNotes = (v: string) => setDraft(v);
@@ -143,7 +147,8 @@ export function CaseDetailView({ id, reasons }: { id: string; reasons: Reason[] 
             {allowedNext(c.stage).map((s) => (
               <button
                 key={s}
-                disabled={busy || !!conflict}
+                disabled={busy || !!conflict || docLocked(s)}
+                title={docLocked(s) ? `${docsLeft} document${docsLeft > 1 ? "s" : ""} still pending` : undefined}
                 onClick={() => (requiresNote(c.stage, s) ? setPendingTo(s) : transition(s))}
                 className={`rounded-full px-4 py-2 text-sm font-medium disabled:opacity-50 ${
                   s === "ESCALATED" ? "bg-white text-fuchsia-800 ring-1 ring-fuchsia-300 hover:bg-fuchsia-50"
@@ -155,6 +160,12 @@ export function CaseDetailView({ id, reasons }: { id: string; reasons: Reason[] 
               </button>
             ))}
           </div>
+          {allowedNext(c.stage).some(docLocked) && (
+            <p className="mt-2 text-xs text-amber-800">
+              {allowedNext(c.stage).filter(docLocked).map((s) => STAGE_LABEL[s]).join(" and ")} unlocks when every document below is
+              received or marked not needed ({docsLeft} pending).
+            </p>
+          )}
         </div>
       </header>
 
@@ -188,15 +199,19 @@ export function CaseDetailView({ id, reasons }: { id: string; reasons: Reason[] 
                           </div>
                         </li>
                       ))}
-                      {r.documentsNeeded.length > 0 && (
-                        <li className="pt-2 text-sm text-slate-600"><strong className="font-medium">Documents:</strong> {r.documentsNeeded.map((d) => d.name).join("; ")}</li>
-                      )}
                     </ol>
                   </details>
                 );
               })}
             </div>
           </section>
+
+          <DocumentChecklist
+            c={c}
+            reasonName={(id) => byId.get(id)?.displayName ?? id}
+            onUpdated={(u) => applyCaseUpdate(qc, u)}
+            locked={!!conflict}
+          />
 
           <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
             <h2 className="font-semibold">Rejection remark <span className="text-xs font-normal text-slate-500">(PII-masked)</span></h2>
@@ -260,6 +275,7 @@ function EventItem({ e }: { e: CaseEventView }) {
     : e.type === "reopened" ? "Reopened"
     : e.type === "stage_changed" ? `${STAGE_LABEL[e.fromStage!]} → ${STAGE_LABEL[e.toStage!]}`
     : e.type === "assigned" ? e.message ?? "Assignment changed"
+    : e.type === "document_updated" ? e.message ?? "Documents updated"
     : "Notes updated";
   const dot = e.type === "reopened" ? "bg-rose-500" : e.type === "stage_changed" ? "bg-emerald-500" : "bg-slate-300";
   return (
@@ -267,7 +283,7 @@ function EventItem({ e }: { e: CaseEventView }) {
       <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${dot}`} />
       <div className="min-w-0 text-sm">
         <p className="text-slate-800">{title}</p>
-        {e.message && e.type !== "assigned" && e.type !== "note_updated" && <p className="text-slate-600 text-xs mt-0.5">“{e.message}”</p>}
+        {e.message && e.type !== "assigned" && e.type !== "note_updated" && e.type !== "document_updated" && <p className="text-slate-600 text-xs mt-0.5">“{e.message}”</p>}
         <p className="text-xs text-slate-400 mt-0.5" title={new Date(e.createdAt).toLocaleString("en-IN")}>
           {e.actorName ?? "System"} · {relativeTime(e.createdAt)}
         </p>

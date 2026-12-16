@@ -57,7 +57,14 @@ export function CasesList({ reasons }: { reasons: Pick<Reason, "id" | "displayNa
                       <p className="text-slate-800">{c.memberNameMasked}</p>
                       <p className="font-mono text-xs text-slate-500">UAN {c.uanMasked}</p>
                     </td>
-                    <td className="px-4 py-3"><StageBadge stage={c.stage} /></td>
+                    <td className="px-4 py-3">
+                      <StageBadge stage={c.stage} />
+                      {c.docs.total > 0 && c.stage !== "SETTLED" && (
+                        <p className={`mt-1 text-xs ${c.docs.done < c.docs.total ? "text-amber-800" : "text-emerald-700"}`}>
+                          Docs {c.docs.done}/{c.docs.total}
+                        </p>
+                      )}
+                    </td>
                     <td className="px-4 py-3 max-w-xs">
                       <div className="flex flex-wrap gap-1">
                         {c.reasons.length ? c.reasons.map((r) => (
@@ -83,7 +90,10 @@ export function CasesList({ reasons }: { reasons: Pick<Reason, "id" | "displayNa
                   </div>
                   <p className="mt-1 text-sm text-slate-800">{c.memberNameMasked} · <span className="font-mono text-xs text-slate-500">{c.uanMasked}</span></p>
                   <p className="mt-1 text-xs text-slate-600 line-clamp-1">{c.reasons.map((r) => rName(r.reasonId)).join(", ") || "Needs expert review"}</p>
-                  <p className="mt-1 text-xs text-slate-400">{expertName(c.assignedExpertId) ?? "Unassigned"} · {relativeTime(c.updatedAt)}</p>
+                  <p className="mt-1 text-xs text-slate-400">
+                    {expertName(c.assignedExpertId) ?? "Unassigned"} · {relativeTime(c.updatedAt)}
+                    {c.docs.total > 0 && c.stage !== "SETTLED" && ` · Docs ${c.docs.done}/${c.docs.total}`}
+                  </p>
                 </Link>
               </li>
             ))}

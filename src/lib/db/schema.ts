@@ -1,13 +1,13 @@
 import { sql } from "drizzle-orm";
 import {
-  index, integer, jsonb, pgEnum, pgTable, primaryKey, serial, text, timestamp, uniqueIndex, uuid,
+  boolean, index, integer, jsonb, pgEnum, pgTable, primaryKey, serial, text, timestamp, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
 import { CLAIM_TYPES, STAGES } from "@/lib/cases/stages";
 
 export const stageEnum = pgEnum("stage", STAGES);
 export const claimTypeEnum = pgEnum("claim_type", CLAIM_TYPES);
 export const eventTypeEnum = pgEnum("event_type", [
-  "created", "stage_changed", "reopened", "note_updated", "assigned",
+  "created", "stage_changed", "reopened", "note_updated", "assigned", "document_updated",
 ]);
 
 export const experts = pgTable("experts", {
@@ -74,6 +74,26 @@ export const caseEvents = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().default(sql`now()`),
   },
   (t) => [index("case_events_case_idx").on(t.caseId, t.createdAt)],
+);
+
+/**
+ * Document checklist changes per case. The checklist itself comes from the case's reasons in the KB;
+ * a row exists only once an expert changes an item's status or adds a custom item.
+ */
+export const caseDocuments = pgTable(
+  "case_documents",
+  {
+    caseId: uuid("case_id").notNull().references(() => cases.id, { onDelete: "cascade" }),
+    /** "kb:<slug of name>" for KB items, "custom:<uuid>" for items an expert added. */
+    key: text("key").notNull(),
+    name: text("name").notNull(),
+    custom: boolean("custom").notNull().default(false),
+    /** pending | received | not_needed */
+    status: text("status").notNull(),
+    updatedBy: text("updated_by").references(() => experts.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.caseId, t.key] })],
 );
 
 /** Fixed-window request counters for rate limiting. `key` holds a hashed client id, never a raw IP. */

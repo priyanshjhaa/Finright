@@ -21,8 +21,8 @@ It ships inside a redesigned Finright marketing site. Everything outside the exp
 | --- | --- | --- |
 | Decode | `/analyse` | Paste a remark (or **Try a sample**). See the reasons, confidence, evidence, fix steps, documents and who acts. Save it as a case. |
 | Cases | `/cases` | Search by ref, masked name, remark or full UAN. Filter by stage, reason and expert. |
-| Board | `/cases/board` | Drag cases between stages. Only valid next stages light up. |
-| Case | `/cases/[id]` | Move the case, assign an expert, write notes, read the full history. |
+| Board | `/cases/board` | Drag cases between stages. Only valid next stages light up. Each card shows its document progress. |
+| Case | `/cases/[id]` | Move the case, tick off its documents, assign an expert, write notes, read the full history. |
 | Dashboard | `/dashboard` | Open cases, stuck cases, top reasons, stage spread. |
 | Feedback | `/feedback` | Experts' answers to **"Was this right?"**: decoder accuracy, the reasons it names wrongly or misses, and each correction side by side. |
 | Knowledge base | `/knowledge-base` | All 16 reasons with fix steps, documents, matching phrases and sources. Experts **sign off** or **flag** each fix step here. |
@@ -77,6 +77,8 @@ Console pages read through TanStack Query. A page you've already opened shows it
 - **Duplicates**: same UAN + same rejection (ignoring case, spacing and formatting) → warning, with an option to create anyway.
 - **Concurrent edits**: every case has a version number. A stale edit is rejected with "changed by *name* after you opened it" and a button to load the latest version.
 - **Transitions** are checked on the server. Every move is written to the case history.
+- **Document checklist** (`documents.ts`): built from the documents each of the case's reasons lists in the knowledge base, one item per document even when several reasons need it, with any "only if…" condition shown. KB entries that say no document is needed are left out. Experts mark each item *Pending*, *Received* or *Not needed*, and can add their own items (names are PII-masked). Only changes are stored, so KB edits show up on existing cases. An item the case's reasons no longer need is kept for history but no longer counts.
+- **Refile gate**: a case can't move to *Ready to refile* or *Refiled* while any document is pending. The server refuses the move and lists what's missing; the case page and board disable those moves and say why. Ticking documents doesn't change the case's version, so it never makes a colleague's notes edit conflict. Each change is logged in the history.
 
 ## Architecture
 
@@ -85,7 +87,7 @@ src/
   app/
     (site)/          marketing mockups: home, pricing, about, contact, pf-check
     (tool)/          expert console: analyse, cases, cases/board, cases/[id], dashboard, knowledge-base
-    api/             classify, cases, cases/[id], cases/[id]/transition, dashboard, experts, health
+    api/             classify, cases, cases/[id], cases/[id]/transition, cases/[id]/documents, dashboard, experts, feedback, signoffs, health
     not-found.tsx, error.tsx
   components/        site/, analyze/, cases/, dashboard/, kb/, ui/
   lib/
@@ -95,7 +97,7 @@ src/
     cases/           repo (DB access), stages, pii (hash/mask)
     db/              Drizzle schema + client
 scripts/seed.ts      18 fake cases across all stages
-tests/               classifier, pii, stages, kb, feedback, signoff (Vitest)
+tests/               classifier, pii, stages, kb, feedback, signoff, documents (Vitest)
 drizzle/             SQL migrations
 ```
 
@@ -122,7 +124,7 @@ npm run dev                    # http://localhost:3000
 Open `/analyse` for the expert console.
 
 ```bash
-npm test          # 154 unit tests
+npm test          # 163 unit tests
 npm run lint
 npm run build
 ```
@@ -160,7 +162,7 @@ The live demo is public, so it guards itself:
 - **Rate limits** (`src/lib/ratelimit.ts`), counted in Postgres so they hold across serverless instances, per visitor (a keyed hash of the IP, never the raw IP):
   - decoder: 30 requests a minute
   - AI fallback: 20 calls an hour per visitor and 500 a day site-wide, to protect the LLM quota. Over the limit, decoding continues rules-only with a note.
-  - case creates, edits, moves, feedback answers and step sign-offs: 40 per 10 minutes
+  - case creates, edits, moves, document updates, feedback answers and step sign-offs: 40 per 10 minutes
   
   Over a limit, the API answers 429 with a "please wait" message and `Retry-After`. If the database is unreachable, limits fail open so decoding keeps working.
 - **Nightly reset** (`/api/cron/reset-demo`, scheduled in `vercel.json` for about 02:00 IST). It restores the 18 seeded cases, 6 sample feedback answers and 18 sample step sign-offs in one transaction and prunes old rate-limit counters. It only runs when `DEMO_MODE=true` and the request carries `CRON_SECRET`. Otherwise it returns 404 or 401.

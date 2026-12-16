@@ -60,7 +60,7 @@ export function applyCaseUpdate(qc: QueryClient, updated: CaseDetail) {
       c.id === updated.id
         ? {
             ...c, stage: updated.stage, version: updated.version, updatedAt: updated.updatedAt,
-            stageChangedAt: updated.stageChangedAt, assignedExpertId: updated.assignedExpertId,
+            stageChangedAt: updated.stageChangedAt, assignedExpertId: updated.assignedExpertId, docs: updated.docs,
           }
         : c,
     ),

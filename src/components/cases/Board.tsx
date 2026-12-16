@@ -12,6 +12,11 @@ import { boardQs } from "@/lib/client/keys";
 import { applyCaseUpdate, caseQuery } from "@/lib/client/queries";
 import type { CaseDetail, CaseSummary } from "@/lib/cases/repo";
 import { BOARD_ORDER, STAGE_LABEL, allowedNext, checkTransition, requiresNote, type Stage } from "@/lib/cases/stages";
+import { DOC_GATED_STAGES } from "@/lib/cases/documents";
+
+const docsLeft = (c: CaseSummary) => c.docs.total - c.docs.done;
+/** Refiling stages stay shut until the case's documents are sorted (the server enforces this too). */
+const docLocked = (c: CaseSummary, to: Stage) => DOC_GATED_STAGES.includes(to) && docsLeft(c) > 0;
 import type { Reason } from "@/lib/kb/schema";
 import { useActingAs } from "@/components/ui/ActingAs";
 import { ErrorState } from "@/components/ui/States";
@@ -47,6 +52,11 @@ export function Board({ reasons }: { reasons: Pick<Reason, "id" | "displayName">
     if (!check.ok) {
       if (check.code === "NOTE_REQUIRED") { setPending({ c, to }); return; }
       if (check.code !== "SAME_STAGE") toast(check.message, "error");
+      return;
+    }
+    if (docLocked(c, to)) {
+      const n = docsLeft(c);
+      toast(`${c.ref}: ${n} document${n > 1 ? "s" : ""} still pending. Open the case to update its checklist.`, "error");
       return;
     }
     if (!actorId) { toast("Pick who you are acting as first.", "error"); return; }
@@ -92,7 +102,7 @@ export function Board({ reasons }: { reasons: Pick<Reason, "id" | "displayName">
           <div className="grid grid-flow-col auto-cols-[minmax(220px,1fr)] gap-3 xl:auto-cols-[minmax(185px,1fr)] xl:gap-2.5 min-w-max lg:min-w-0">
             {BOARD_ORDER.map((stage) => {
               const col = cases?.filter((c) => c.stage === stage) ?? [];
-              const state = !dragging ? "idle" : dragging.stage === stage ? "source" : allowedNext(dragging.stage).includes(stage) ? "valid" : "invalid";
+              const state = !dragging ? "idle" : dragging.stage === stage ? "source" : allowedNext(dragging.stage).includes(stage) && !docLocked(dragging, stage) ? "valid" : "invalid";
               return (
                 <Column key={stage} stage={stage} count={cases ? col.length : null} state={state}>
                   {!cases ? (
@@ -185,6 +195,11 @@ function Card({ c, reasonNames, expertInitials, onMove, disabled, now }: {
         )) : <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-800">Needs expert review</span>}
         {reasonNames.length > 2 && <span className="text-[11px] text-slate-500">+{reasonNames.length - 2}</span>}
       </div>
+      {c.docs.total > 0 && c.stage !== "SETTLED" && (
+        <p className={`mt-2 text-[11px] ${docsLeft(c) ? "text-amber-800" : "text-emerald-700"}`}>
+          {docsLeft(c) ? `Docs ${c.docs.done}/${c.docs.total}` : "✓ Docs sorted"}
+        </p>
+      )}
       <div className="mt-2 flex items-center justify-between gap-2">
         <span className={`text-[11px] ${days >= 14 && c.stage !== "SETTLED" ? "text-rose-700 font-medium" : "text-slate-400"}`}>
           {days === 0 ? "Today" : `${days}d in stage`}
@@ -199,7 +214,11 @@ function Card({ c, reasonNames, expertInitials, onMove, disabled, now }: {
           className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] text-slate-600"
         >
           <option value="">Move to…</option>
-          {allowedNext(c.stage).map((s) => <option key={s} value={s}>{c.stage === "SETTLED" ? "Reopen (Rejected)" : STAGE_LABEL[s]}</option>)}
+          {allowedNext(c.stage).map((s) => (
+            <option key={s} value={s} disabled={docLocked(c, s)}>
+              {c.stage === "SETTLED" ? "Reopen (Rejected)" : STAGE_LABEL[s]}{docLocked(c, s) ? " (docs pending)" : ""}
+            </option>
+          ))}
         </select>
       </div>
     </article>
