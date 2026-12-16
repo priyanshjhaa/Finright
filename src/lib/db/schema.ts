@@ -75,3 +75,14 @@ export const caseEvents = pgTable(
   },
   (t) => [index("case_events_case_idx").on(t.caseId, t.createdAt)],
 );
+
+/** Fixed-window request counters for rate limiting. `key` holds a hashed client id, never a raw IP. */
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    key: text("key").notNull(),
+    windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.key, t.windowStart] }), index("rate_limits_window_idx").on(t.windowStart)],
+);

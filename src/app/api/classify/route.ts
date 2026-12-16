@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { classify } from "@/lib/classifier";
+import { clientId, hit, limitOrRespond } from "@/lib/ratelimit";
 
 export const maxDuration = 30;
 
@@ -18,8 +19,14 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return Response.json({ error: "Send the rejection text as plain text (up to 10,000 characters)." }, { status: 400 });
   }
+  const limited = await limitOrRespond(req, "classify", "You're decoding very quickly. Please wait a minute and try again.");
+  if (limited) return limited;
   try {
-    const result = await classify(parsed.data.text);
+    const visitor = clientId(req);
+    const result = await classify(parsed.data.text, {
+      // Each AI call uses the provider quota: limit per visitor and site-wide.
+      allowAi: async () => (await hit("ai", visitor)).ok && (await hit("aiGlobal")).ok,
+    });
     // Metadata only: never log the pasted text, even masked.
     console.info("[classify]", JSON.stringify({
       ms: Date.now() - started, status: result.status, reasons: result.reasons.map((r) => r.id),

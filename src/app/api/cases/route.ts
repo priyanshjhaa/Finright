@@ -1,3 +1,4 @@
+import { limitOrRespond } from "@/lib/ratelimit";
 import { z } from "zod";
 import { handleError, readJson } from "@/lib/api/respond";
 import { createCase, listCases } from "@/lib/cases/repo";
@@ -36,6 +37,8 @@ const CreateBody = z.object({
 });
 
 export async function POST(req: Request) {
+  const limited = await limitOrRespond(req, "writes", "Too many changes in a short time. Please wait a few minutes and try again.");
+  if (limited) return limited;
   try {
     const body = CreateBody.parse(await readJson(req));
     const created = await createCase(body);

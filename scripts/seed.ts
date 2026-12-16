@@ -1,162 +1,20 @@
 /**
- * Seeds FAKE demo data: 4 experts and 18 cases spread across every stage.
- * All names, UANs and numbers are invented. Usage: npm run db:seed -- --reset
+ * Seeds FAKE demo data (see src/lib/demo/seed.ts). Usage: npm run db:seed -- --reset
  */
 import { config } from "dotenv";
 config({ path: ".env.local" });
 
-import { sql } from "drizzle-orm";
-import { classify } from "../src/lib/classifier";
-import { hashRejection, hashUan, maskName, maskUan } from "../src/lib/cases/pii";
-import { checkTransition, type ClaimType, type Stage } from "../src/lib/cases/stages";
-import { db, schema } from "../src/lib/db/client";
-
-const { experts, cases, caseReasons, caseEvents } = schema;
-
-const EXPERTS = [
-  { id: "exp_ananya", name: "Ananya Rao", initials: "AR" },
-  { id: "exp_imran", name: "Imran Shaikh", initials: "IS" },
-  { id: "exp_meera", name: "Meera Pillai", initials: "MP" },
-  { id: "exp_rohit", name: "Rohit Desai", initials: "RD" },
-];
-
-interface SeedCase {
-  name: string;
-  uan: string;
-  claim: ClaimType;
-  text: string;
-  expert: string | null;
-  /** Stage path after REJECTED; notes for moves that need them. */
-  path: { to: Stage; note?: string; by?: string }[];
-  daysAgo: number;
-  notes?: string;
-}
-
-const C: SeedCase[] = [
-  { name: "Rahul Verma", uan: "100200300401", claim: "FORM_19", expert: "exp_ananya", daysAgo: 1, path: [],
-    text: "Remarks: Date of exit not updated. Member has left service but DOE not available for member id." },
-  { name: "Sneha Kulkarni", uan: "100200300402", claim: "FORM_31", expert: "exp_imran", daysAgo: 2, path: [],
-    text: "Claim rejected: Member name mismatch with Aadhaar. FATHERs NAME DIFFERS." },
-  { name: "Arjun Nair", uan: "100200300403", claim: "FORM_19", expert: null, daysAgo: 0, path: [],
-    text: "Invalid Bank Account Number. Kindly update your bank account details through self mode or employer" },
-  { name: "Pooja Iyer", uan: "100200300404", claim: "FORM_19", expert: "exp_meera", daysAgo: 3, path: [],
-    text: "Claim Status: Rejected\nReason: OK" },
-  { name: "Vikram Singh", uan: "100200300405", claim: "FORM_31", expert: "exp_rohit", daysAgo: 6,
-    path: [{ to: "DOCS_PENDING" }], notes: "Asked member for updated Aadhaar copy. Waiting.",
-    text: "Date of birth mismatch between EPFO records and Aadhaar. DOB does not match." },
-  { name: "Kavya Menon", uan: "100200300406", claim: "FORM_19", expert: "exp_ananya", daysAgo: 9,
-    path: [{ to: "DOCS_PENDING" }],
-    text: "KYC Pending for Approval. PAN not verified, Form 15G not uploaded." },
-  { name: "Siddharth Joshi", uan: "100200300407", claim: "FORM_13", expert: "exp_imran", daysAgo: 12,
-    path: [{ to: "DOCS_PENDING" }],
-    text: "Transfer claim rejected due to service overlap. WARNING-520160 MULTIPLE MEMBERID FOR SAME BANK ACCOUNT" },
-  { name: "Neha Gupta", uan: "100200300408", claim: "FORM_19", expert: "exp_meera", daysAgo: 8,
-    path: [{ to: "DOCS_PENDING" }, { to: "READY_TO_REFILE" }],
-    text: "Aadhaar is not available against UAN, Kindly seed Aadhaar through employer" },
-  { name: "Aditya Patil", uan: "100200300409", claim: "FORM_31", expert: "exp_rohit", daysAgo: 5,
-    path: [{ to: "READY_TO_REFILE" }], notes: "Member marked exit themselves via portal. Refile Monday.",
-    text: "DOE not updated by employer, claim cannot be processed." },
-  { name: "Ritika Sharma", uan: "100200300410", claim: "FORM_19", expert: "exp_ananya", daysAgo: 15,
-    path: [{ to: "DOCS_PENDING" }, { to: "READY_TO_REFILE" }, { to: "REFILED" }],
-    text: "IFSC code invalid. Bank account not verified by NPCI." },
-  { name: "Manoj Yadav", uan: "100200300411", claim: "FORM_10C", expert: "exp_imran", daysAgo: 11,
-    path: [{ to: "READY_TO_REFILE" }, { to: "REFILED" }],
-    text: "UAN CLAIM - CANCELLED CHEQUE NOT AS PER KYC BANK DETAILS" },
-  { name: "Deepa Reddy", uan: "100200300412", claim: "FORM_19", expert: "exp_meera", daysAgo: 20,
-    path: [{ to: "DOCS_PENDING" }, { to: "READY_TO_REFILE" }, { to: "REFILED" }],
-    text: "Member name mismatch. Date of exit not updated." },
-  { name: "Karan Malhotra", uan: "100200300413", claim: "FORM_19", expert: "exp_rohit", daysAgo: 30,
-    path: [{ to: "DOCS_PENDING" }, { to: "READY_TO_REFILE" }, { to: "REFILED" }, { to: "SETTLED" }],
-    text: "Name does not match with Aadhaar records." },
-  { name: "Lakshmi Krishnan", uan: "100200300414", claim: "FORM_31", expert: "exp_ananya", daysAgo: 25,
-    path: [{ to: "READY_TO_REFILE" }, { to: "REFILED" }, { to: "SETTLED" }],
-    text: "CLAIM ALREADY SETTLED" },
-  { name: "Farhan Qureshi", uan: "100200300415", claim: "FORM_19", expert: "exp_imran", daysAgo: 40,
-    path: [{ to: "DOCS_PENDING" }, { to: "READY_TO_REFILE" }, { to: "REFILED" }, { to: "SETTLED" }],
-    text: "NOT ELIGIBLE-INSUFFICIENT SERVICE. Previous member id not transferred." },
-  { name: "Priya Banerjee", uan: "100200300416", claim: "FORM_19", expert: "exp_meera", daysAgo: 18,
-    path: [{ to: "DOCS_PENDING" }, { to: "ESCALATED", note: "Previous employer closed; nobody to mark exit. Raised EPFiGMS grievance." }],
-    text: "Date of exit not available. No contribution was received date of exit updation is not possible please contact your employer" },
-  { name: "Suresh Pandey", uan: "100200300417", claim: "FORM_10C", expert: "exp_rohit", daysAgo: 22,
-    path: [{ to: "ESCALATED", note: "Third rejection with vague remark. Escalated to senior expert." }],
-    text: "Claim rejected - discrepancies found" },
-  { name: "Ayesha Khan", uan: "100200300418", claim: "FORM_19", expert: "exp_ananya", daysAgo: 35,
-    path: [
-      { to: "READY_TO_REFILE" }, { to: "REFILED" }, { to: "SETTLED" },
-      { to: "REJECTED", note: "Settled but amount returned by bank (account closed). Reopened." },
-    ],
-    text: "Bank account mismatch. Account number mismatch with KYC." },
-];
-
 async function main() {
+  // Imported after dotenv so the DB client sees DATABASE_URL.
+  const { seedDemo } = await import("@/lib/demo/seed");
   const reset = process.argv.includes("--reset");
-  const d = db();
-  const [{ n }] = await d.select({ n: sql<number>`count(*)::int` }).from(cases);
-  if (n > 0 && !reset) {
-    console.log(`Database already has ${n} cases. Re-run with --reset to wipe and reseed (deletes ALL cases).`);
-    process.exit(0);
-  }
-  if (reset) await d.execute(sql`truncate ${caseEvents}, ${caseReasons}, ${cases}, ${experts} restart identity cascade`);
-
-  await d.insert(experts).values(EXPERTS);
-
-  const DAY = 86_400_000;
-  for (const c of C) {
-    const result = await classify(c.text, { llm: null });
-    const created = new Date(Date.now() - c.daysAgo * DAY - 3 * 3_600_000);
-    const step = c.path.length ? Math.max(1, Math.floor((c.daysAgo * DAY) / (c.path.length + 1))) : 0;
-
-    // Walk the path through the real state machine so seed data can never contain an illegal history.
-    let stage: Stage = "REJECTED";
-    const events: (typeof caseEvents.$inferInsert)[] = [];
-    let t = created.getTime();
-    for (const p of c.path) {
-      const chk = checkTransition(stage, p.to, p.note);
-      if (!chk.ok) throw new Error(`Seed path invalid for ${c.name}: ${chk.message}`);
-      t += step;
-      events.push({
-        caseId: "", actorId: p.by ?? c.expert ?? "exp_ananya",
-        type: chk.reopen ? "reopened" : "stage_changed", fromStage: stage, toStage: p.to,
-        message: p.note ?? null, createdAt: new Date(t),
-      });
-      stage = p.to;
-    }
-
-    const reasons = result.status === "identified" ? result.reasons : [...result.reasons, ...result.possibleReasons];
-    const [row] = await d.insert(cases).values({
-      memberNameMasked: maskName(c.name),
-      uanMasked: maskUan(c.uan),
-      uanHash: hashUan(c.uan),
-      claimType: c.claim,
-      rejectionText: result.maskedText,
-      rejectionHash: hashRejection(result.maskedText),
-      classification: { status: result.status, method: result.method, ai: result.ai.status },
-      stage,
-      assignedExpertId: c.expert,
-      notes: c.notes ?? "",
-      version: 1 + events.length,
-      createdAt: created,
-      updatedAt: new Date(t),
-      stageChangedAt: new Date(t),
-    }).returning({ id: cases.id });
-
-    if (reasons.length) {
-      await d.insert(caseReasons).values(reasons.map((r) => ({ caseId: row.id, reasonId: r.id, confidence: r.confidence, source: r.source })));
-    }
-    await d.insert(caseEvents).values([
-      { caseId: row.id, actorId: c.expert ?? "exp_ananya", type: "created", toStage: "REJECTED", createdAt: created,
-        message: `Case created (${result.status === "identified" ? `${reasons.length} reason(s) detected` : result.status === "needs_review" ? "needs expert review" : "no known reason detected"})` },
-      ...(c.expert ? [{ caseId: row.id, actorId: c.expert, type: "assigned" as const, createdAt: new Date(created.getTime() + 60_000),
-        message: `Assigned to ${EXPERTS.find((e) => e.id === c.expert)!.name}` }] : []),
-      ...events.map((e) => ({ ...e, caseId: row.id })),
-    ]);
-  }
-  const stages = await d.select({ stage: cases.stage, n: sql<number>`count(*)::int` }).from(cases).groupBy(cases.stage);
-  console.log(`Seeded ${EXPERTS.length} experts and ${C.length} cases:`, Object.fromEntries(stages.map((s) => [s.stage, s.n])));
+  const r = await seedDemo({ reset });
+  if (!r.seeded) console.log(`Database already has ${r.existing} cases. Re-run with --reset to wipe and reseed (deletes ALL cases).`);
+  else console.log(`Seeded ${r.experts} experts and ${r.cases} cases:`, r.stages);
   process.exit(0);
 }
 
 main().catch((e) => {
-  console.error("Seed failed:", e.message);
+  console.error("Seed failed:", (e as Error).message);
   process.exit(1);
 });

@@ -389,3 +389,19 @@ describe("injected text never produces a reason", () => {
     expect(r.status).toBe("identified");
   });
 });
+
+describe("AI rate limit hook", () => {
+  it("skips the AI call when allowAi says no, and says why", async () => {
+    let calls = 0;
+    const llm: LlmClient = { provider: "Test", complete: async () => { calls++; return { reasons: [] }; } };
+    const r = await classify("Claim returned to member. The employer's digital signature has expired.", { llm, allowAi: async () => false });
+    expect(calls).toBe(0);
+    expect(r.ai.status).toBe("unavailable");
+    expect(r.ai.detail).toMatch(/paused/i);
+  });
+  it("isn't consulted when the rules already found the reason", async () => {
+    let asked = 0;
+    await classify("IFSC code invalid", { llm: { provider: "T", complete: async () => ({ reasons: [] }) }, allowAi: async () => (asked++, true) });
+    expect(asked).toBe(0);
+  });
+});

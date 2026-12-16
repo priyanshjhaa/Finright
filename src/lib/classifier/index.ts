@@ -17,6 +17,8 @@ export interface ClassifyOptions {
   timeoutMs?: number;
   /** Delay before the single retry. */
   retryDelayMs?: number;
+  /** Asked right before an AI call; return false to skip it (e.g. rate limit reached). */
+  allowAi?: () => Promise<boolean>;
 }
 
 const AI_SCORE = { high: 0.8, medium: 0.6, low: 0.35 } as const;
@@ -145,6 +147,12 @@ export async function classify(rawInput: unknown, opts: ClassifyOptions = {}): P
   // Nothing at all and it doesn't even look like a rejection notice: don't spend an AI call on gibberish.
   const ambiguous = rules.possible.length > 0 || rules.looksLikeRejection;
   if (!ambiguous || !client || !analysisText) return finish([], rules.possible, aiOff);
+  if (opts.allowAi && !(await opts.allowAi())) {
+    return finish([], rules.possible, {
+      status: "unavailable", provider: client.provider,
+      detail: "AI fallback paused: too many requests right now",
+    });
+  }
 
   try {
     const out = await callWithRetry(client, analysisText, opts.timeoutMs ?? 7000, opts.retryDelayMs ?? 400);

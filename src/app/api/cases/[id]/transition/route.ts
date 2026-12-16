@@ -1,3 +1,4 @@
+import { limitOrRespond } from "@/lib/ratelimit";
 import { z } from "zod";
 import { handleError, readJson } from "@/lib/api/respond";
 import { transitionCase } from "@/lib/cases/repo";
@@ -11,6 +12,8 @@ const Body = z.object({
 });
 
 export async function POST(req: Request, ctx: RouteContext<"/api/cases/[id]/transition">) {
+  const limited = await limitOrRespond(req, "writes", "Too many changes in a short time. Please wait a few minutes and try again.");
+  if (limited) return limited;
   try {
     const { id } = await ctx.params;
     const body = Body.parse(await readJson(req));

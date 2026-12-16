@@ -1,3 +1,4 @@
+import { limitOrRespond } from "@/lib/ratelimit";
 import { z } from "zod";
 import { handleError, readJson } from "@/lib/api/respond";
 import { getCase, updateCase } from "@/lib/cases/repo";
@@ -21,6 +22,8 @@ const PatchBody = z
   .refine((b) => b.notes !== undefined || b.assignedExpertId !== undefined, "Nothing to update.");
 
 export async function PATCH(req: Request, ctx: RouteContext<"/api/cases/[id]">) {
+  const limited = await limitOrRespond(req, "writes", "Too many changes in a short time. Please wait a few minutes and try again.");
+  if (limited) return limited;
   try {
     const { id } = await ctx.params;
     const body = PatchBody.parse(await readJson(req));

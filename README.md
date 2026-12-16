@@ -6,7 +6,7 @@ An internal tool for PF experts. Paste an EPFO claim-rejection remark and get:
 - **step-by-step fix**, **documents needed** and **who has to act** (member, employer or EPFO),
 - a **case** you can track from rejection to payout on a list, a board and a dashboard.
 
-**Live demo: [finright-six.vercel.app](https://finright-six.vercel.app)**. The expert console starts at [`/analyse`](https://finright-six.vercel.app/analyse). There is no login, so anyone with the link can move or edit the sample cases.
+**Live demo: [finright-six.vercel.app](https://finright-six.vercel.app)**. The expert console starts at [`/analyse`](https://finright-six.vercel.app/analyse). There is no login, so anyone with the link can move or edit the sample cases; they are restored every night (see [Demo protection](#demo-protection)).
 
 It ships inside a redesigned Finright marketing site. Everything outside the expert console (`/analyse`, `/cases`, `/dashboard`, `/knowledge-base`) is a design mockup.
 
@@ -103,7 +103,7 @@ npm run dev                    # http://localhost:3000
 Open `/analyse` for the expert console.
 
 ```bash
-npm test          # 129 unit tests
+npm test          # 131 unit tests
 npm run lint
 npm run build
 ```
@@ -117,6 +117,8 @@ npm run build
 | `LLM_PROVIDER` | no | `groq` (default) or `openai` |
 | `LLM_API_KEY` | no | Leave empty for rules-only mode |
 | `LLM_MODEL` | no | Overrides the default model (Groq: `openai/gpt-oss-120b`, OpenAI: `gpt-4o-mini`). Providers retire models, so if the AI note shows "HTTP 404", set this to a current one |
+| `DEMO_MODE` | no | `true` turns on the nightly reset, which **wipes all cases** and restores the fake seed. Never set it where real cases live |
+| `CRON_SECRET` | with `DEMO_MODE` | Long random string. Vercel sends it to the nightly cron; the reset refuses requests without it |
 
 Without a database the decoder still works; case screens show a clear "database unavailable" message.
 
@@ -132,11 +134,23 @@ The Vercel build runs `scripts/prepare-db.ts` before `next build`. It applies mi
 
 Any Postgres works (Supabase too): set `DATABASE_URL` to its pooled connection string, and `DATABASE_URL_UNPOOLED` to a direct one for migrations if available.
 
+## Demo protection
+
+The live demo is public, so it guards itself:
+
+- **Rate limits** (`src/lib/ratelimit.ts`), counted in Postgres so they hold across serverless instances, per visitor (a keyed hash of the IP, never the raw IP):
+  - decoder: 30 requests a minute
+  - AI fallback: 20 calls an hour per visitor and 500 a day site-wide, to protect the LLM quota. Over the limit, decoding continues rules-only with a note.
+  - case creates, edits and moves: 40 per 10 minutes
+  
+  Over a limit, the API answers 429 with a "please wait" message and `Retry-After`. If the database is unreachable, limits fail open so decoding keeps working.
+- **Nightly reset** (`/api/cron/reset-demo`, scheduled in `vercel.json` for about 02:00 IST). It restores the 18 seeded cases in one transaction and prunes old rate-limit counters. It only runs when `DEMO_MODE=true` and the request carries `CRON_SECRET`. Otherwise it returns 404 or 401.
+
 ## Limitations
 
 - **Not verified by experts yet.** Fix steps, documents and timelines come from public sources and need review by Finright's PF experts before real use. Timelines are marked as estimates.
 - **No real EPFO remarks in the test set.** Wording was compiled from public sources, and the Hindi and Hinglish examples were written for this demo. Real, anonymised remarks would be the best way to tune it.
-- **No login.** "Acting as" is a dropdown, not authentication. Anyone with the link can read and change the demo cases.
+- **No login.** "Acting as" is a dropdown, not authentication. Anyone with the link can read and change the demo cases, within the rate limits; the nightly reset undoes it.
 - **Rules cover 16 reasons.** Unusual remarks fall to "needs review" or, if configured, the AI fallback, which is capped at medium confidence.
 - **PII masking is pattern-based.** It catches common Indian ID formats but not, for example, names written inside the remark.
 - **Marketing pages are mockups.** Forms on Check my PF and Contact send nothing.
